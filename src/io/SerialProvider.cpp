@@ -14,7 +14,7 @@ SerialSettings::SerialSettings() {
     _portName = SerialPortUtils::getDefaultPortName();
 }
 
-SerialProvider::SerialProvider(QObject *parent) : ISampleProvider(parent),_currentState(TrameState::SEARCH_MAGIC) {
+SerialProvider::SerialProvider(QObject *parent) : ISampleProvider(parent) {
     _serialPort = new QSerialPort(this);
     _serialPort->setDataBits(QSerialPort::Data8);
     _serialPort->setParity(QSerialPort::NoParity);
@@ -76,37 +76,12 @@ void SerialProvider::connect_acquisitionSignal() {
         }
        const QByteArray data = _serialPort->readAll();
         for (const char c : data) {
-            const auto byte = static_cast<uint8_t>(c);
-            switch (_currentState) {
-                case TrameState::SEARCH_MAGIC:
-                    if (byte == 0xFF) {
-                        _currentState = TrameState::WAIT_MSB;
-                    }
-                    break;
-                case TrameState::WAIT_MSB:
-                    if (byte != 0xFF) {
-                        _pendingMsb = byte;
-                        _currentState = TrameState::WAIT_LSB;
-                    } else {
-                        _currentState = TrameState::WAIT_MSB;
-                    }
-                    break;
-                case TrameState::WAIT_LSB:
-                    if (byte != 0xFF) {
-                        const uint16_t sample = (static_cast<uint16_t>(_pendingMsb) << 3) | static_cast<uint16_t>(byte);
-                        const double sample_voltage = static_cast<double>(sample) * _settings->getMaxVoltage() / _settings->getResolution();
-                        _samples.push_back(sample_voltage);
-                        if (_samples.size() >= N_samples_per_packet) {
-                            emit samplesAvailable(_samples);
-                            _samples.clear();
-                            qDebug() << "Signal sent ####";
-                        }
-                        //qDebug() << "samples -> " << sample_voltage;
-                        _currentState = TrameState::SEARCH_MAGIC;
-                    } else {
-                        _currentState = TrameState::WAIT_MSB;
-                    }
-                    break;
+            const auto sample = static_cast<uint8_t>(c);
+            const double sample_voltage = static_cast<double>(sample) * _settings->getMaxVoltage() / _settings->getResolution();
+            _samples.push_back(sample_voltage);
+            if (_samples.size() >= N_samples_per_packet) {
+                emit samplesAvailable(_samples);
+                _samples.clear();
             }
         }
     });

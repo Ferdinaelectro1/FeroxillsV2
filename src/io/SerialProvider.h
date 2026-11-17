@@ -64,13 +64,6 @@ public:
 
 private:
     const uint16_t N_samples_per_packet = 12;
-    enum class TrameState {
-        SEARCH_MAGIC,
-        WAIT_MSB,
-        WAIT_LSB
-    };
-    TrameState _currentState;
-    uint8_t _pendingMsb;
     QSerialPort *_serialPort;
     QVector<double> _samples;
     std::unique_ptr<const SerialSettings> _settings;
