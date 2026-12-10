@@ -50,6 +50,7 @@ qt_add_executable(appFeroxills
         src/io/SerialProvider.cpp
         src/io/SerialProvider.h
         src/io/SerialPortUtils.h
+        src/core/SampleBlock.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -108,3 +109,7 @@ install(TARGETS appFeroxills
 )
 
 add_test(NAME FeroxillsTests COMMAND FeroxillsTests)
+
+qt_add_executable(SampleBlockTest test/core/SampleBlockTest.cpp)
+target_link_libraries(SampleBlockTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME SampleBlockTest COMMAND SampleBlockTest)
