@@ -18,6 +18,8 @@ FSettings::FSettings() : _localSettings("feroxills.org","Feroxills") {
     _timeDiv = _localSettings.value("timeDiv",0.001).toDouble();
     _ch1VoltDiv = _localSettings.value("ch1VoltDiv",4).toDouble();
     _triggerMode_triggerType = _localSettings.value("triggerMode_triggerType",0).toInt();
+    _timeDivMin = Feroxills::Constants::HORIZONTAL_SCALES[0];
+    _timeDivMax = Feroxills::Constants::HORIZONTAL_SCALES[std::size(Feroxills::Constants::HORIZONTAL_SCALES) - 1];
 }
 
 FSettings * FSettings::instance() {
@@ -38,15 +40,30 @@ int FSettings::getTriggerModeTriggerType() const {
 }
 
 void FSettings::setTimeDiv(const double timeDiv) {
-    const double clamped = std::clamp(timeDiv,Feroxills::Constants::MIN_HORIZONTAL_SCALE, Feroxills::Constants::MAX_HORIZONTAL_SCALE);
-    if (clamped == Feroxills::Constants::MIN_HORIZONTAL_SCALE) emit limit_scale_decrement();
-    else if (clamped == Feroxills::Constants::MAX_HORIZONTAL_SCALE) emit limit_scale_increment();
-    else emit unlimit_all_scale();
+    const double clamped = std::clamp(timeDiv, _timeDivMin, _timeDivMax);
     if (clamped != _timeDiv) {
         _timeDiv = clamped;
         emit onTimeDivChanged();
-        _localSettings.setValue("timeDiv",timeDiv);
+        _localSettings.setValue("timeDiv", clamped);   // was: the unclamped value
     }
+    emitLimitState();
+}
+
+void FSettings::setTimeDivLimits(const double min, const double max) {
+    if (!(min <= max)) {   // also rejects NaN
+        qWarning() << "FSettings::setTimeDivLimits: invalid range" << min << max;
+        return;
+    }
+    if (min == _timeDivMin && max == _timeDivMax) return;
+    _timeDivMin = min;
+    _timeDivMax = max;
+    setTimeDiv(_timeDiv);   // re-clamp the current value into the new range
+}
+
+void FSettings::emitLimitState() {
+    if (_timeDiv <= _timeDivMin)      emit limit_scale_decrement();
+    else if (_timeDiv >= _timeDivMax) emit limit_scale_increment();
+    else                              emit unlimit_all_scale();
 }
 
 void FSettings::setCh1VoltDiv(const double ch1VoltDiv) {

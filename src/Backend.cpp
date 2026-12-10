@@ -7,6 +7,7 @@
 #include "core/FSettings.h"
 #include "core/event/EventBus.h"
 #include "io/SoftwareProvider.h"
+#include "core/TimeBase.h"
 
 static void printSamplesParameter(const SamplesParameter& param) {
     constexpr double ech_freq = (1.0/44100.0);
@@ -94,6 +95,7 @@ void Backend::dataAvailable(SampleBlockPtr block) {
     checkContinuity(*block);
     // Rate first, samples second: a reader never sees new samples with an old rate.
     _samplesRingBuf.setSampleRate(block->sampleRate);
+    updateTimeDivLimits(block->sampleRate);
     _samplesRingBuf.pushBlock(block->samples.data(), block->samples.size());
     setMaxVoltage(block->samples);
 }
@@ -117,6 +119,13 @@ void Backend::onTimeOut() {
         _display_context.processDisplaySamples(&_samplesRingBuf,_displaySamples.data(),Feroxills::Constants::MAX_WINDOWS_SIZE);
         emit displaySamplesReady(_displaySamples, _samplesRingBuf.sampleRate());
     }
+}
+
+void Backend::updateTimeDivLimits(const double sampleRate) {
+    if (sampleRate == _limitsSampleRate) return;   // same source speed: nothing to do
+    _limitsSampleRate = sampleRate;
+    const auto limits = Feroxills::TimeBase::horizontalScaleLimits(sampleRate);
+    FSettings::instance()->setTimeDivLimits(limits.min, limits.max);
 }
 
 

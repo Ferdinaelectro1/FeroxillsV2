@@ -25,6 +25,7 @@ public:
     void setTimeDiv(double timeDiv);
     void setCh1VoltDiv(double ch1VoltDiv);
     void setTriggerModeTriggerType(int triggerMode); // 0 = continuous, 1 = single shot
+    void setTimeDivLimits(double min, double max);
     Q_INVOKABLE void incrementCh1VoltDiv();
     Q_INVOKABLE void decrementCh1VoltDiv();
     Q_INVOKABLE void incrementTimeDiv();
@@ -48,6 +49,9 @@ private:
     unsigned long _current_horizontal_scale_pos = 0;
     void stepCh1VoltDiv(bool decrement);
     void stepTimeDiv(bool decrement);
+    double _timeDivMin;
+    double _timeDivMax;
+    void emitLimitState();
 };
 
 #endif //FEROXILLS_FSETTINGS_H

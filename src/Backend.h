@@ -51,6 +51,9 @@ private:
     // Next startIndex we expect, per channel. Used to detect lost samples.
     std::unordered_map<uint32_t, uint64_t> _nextExpectedIndex;
 
+    void updateTimeDivLimits(double sampleRate);
+    double _limitsSampleRate = 0.0;   // rate the time/div limits were last computed for
+
 public slots:
     void onTimeOut();
     void dataAvailable(SampleBlockPtr block);
