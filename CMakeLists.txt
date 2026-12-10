@@ -129,3 +129,12 @@ qt_add_executable(SamplesAnalyserTest
 target_include_directories(SamplesAnalyserTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(SamplesAnalyserTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME SamplesAnalyserTest COMMAND SamplesAnalyserTest)
+
+qt_add_executable(FViewModelTest
+        test/ui/FViewModelTest.cpp
+        src/ui/FViewModel.cpp
+        src/core/FSettings.cpp)
+target_include_directories(FViewModelTest PRIVATE ${CMAKE_SOURCE_DIR})
+# Mirror the Qt modules that FeroxillsTests already links (it builds FSettings.cpp too)
+target_link_libraries(FViewModelTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME FViewModelTest COMMAND FViewModelTest)

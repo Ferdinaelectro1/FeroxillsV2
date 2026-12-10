@@ -5,6 +5,8 @@
 #include "FViewModel.h"
 #include "src/core/FConstantes.h"
 #include "src/core/FSettings.h"
+#include "src/core/TimeBase.h"
+#include <QDebug>
 
 FViewModel::FViewModel(QObject *parent) : QObject(parent), _verticalScale(FSettings::instance()->getCh1VoltDiv())
 {
@@ -17,9 +19,13 @@ QVector<QPointF> FViewModel::displayValues() const {
     return _displayValues;
 }
 
-void FViewModel::setWindow(const QVector<double> &window) {
+void FViewModel::setWindow(const QVector<double> &window, const double sampleRate) {
+    // No source has told us its sample rate yet: keep showing the previous frame.
+    if (!(sampleRate > 0.0)) return;
+
     _windows_display.clear();
-    _size_of_window_display = Feroxills::Constants::HORIZONTAL_DIVISIONS * (FSettings::instance()->getTimeDiv() / Feroxills::Constants::SAMPLING_PERIOD);
+    _size_of_window_display = static_cast<qsizetype>(Feroxills::TimeBase::samplesPerScreen(FSettings::instance()->getTimeDiv(), sampleRate));
+    if (_size_of_window_display < 2) return;   // a line needs at least 2 points (also avoids size-1 == 0 below)
     if (_size_of_window_display > window.size()) {
         qWarning() << "window that want to be display is more than real available window";
         return;

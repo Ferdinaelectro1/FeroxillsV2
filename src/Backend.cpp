@@ -115,7 +115,7 @@ void Backend::onTimeOut() {
         // Send the data to the display-processing system to decide how to render it
         // using the circular buffer
         _display_context.processDisplaySamples(&_samplesRingBuf,_displaySamples.data(),Feroxills::Constants::MAX_WINDOWS_SIZE);
-        emit  displaySamplesReady(_displaySamples);
+        emit displaySamplesReady(_displaySamples, _samplesRingBuf.sampleRate());
     }
 }
 

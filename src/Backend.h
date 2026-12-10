@@ -31,7 +31,7 @@ public:
     void setRun(bool run);
 
     signals:
-        void displaySamplesReady(const QVector<double>& );
+        void displaySamplesReady(const QVector<double>& window, double sampleRate);
         void MaxVoltageChanged();
         void runChanged();
         void triggerModeDisplayInvoked(QObject *triggerDisplayMode);

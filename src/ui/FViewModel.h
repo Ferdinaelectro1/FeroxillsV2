@@ -15,7 +15,7 @@ class FViewModel final : public  QObject {
 public:
       explicit FViewModel(QObject *parent = nullptr);
       [[nodiscard]] QVector<QPointF> displayValues() const;
-      void setWindow(const QVector<double>& window);
+      void setWindow(const QVector<double>& window, double sampleRate);
 
       signals:
       void displayValuesChanged();
