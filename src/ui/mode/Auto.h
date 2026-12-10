@@ -15,7 +15,7 @@ public:
         return AUTO;
     }
 private:
-    void applyAutoScale(const QVector<double>& snapshot);
+    void applyAutoScale(const QVector<double>& snapshot, double sampleRate);
     bool _scaled = false;
     float _currentHorizontalScale = 0.0;
     bool _holdoffActive = true;

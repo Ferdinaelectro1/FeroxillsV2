@@ -5,6 +5,8 @@
 #ifndef FEROXILLS_FCONSTANTES_H
 #define FEROXILLS_FCONSTANTES_H
 
+#include <cstddef>
+
 static float getAdaptedScale(float value);
 
 namespace Feroxills::Constants {
@@ -28,7 +30,7 @@ namespace Feroxills::Constants {
         1e-1f, 2e-1f, 5e-1f,
         1.0f,  2.0f,  5.0f
     };
-    static constexpr qsizetype HORIZONTAL_SCALES_SIZE = 30;
+    static constexpr std::size_t HORIZONTAL_SCALES_SIZE = 30;
     static constexpr unsigned long SAMPLING_FREQUENCY = 44100;
     static constexpr double SAMPLING_PERIOD = 1.0 / SAMPLING_FREQUENCY;
     static constexpr unsigned int NUMBER_OF_PERIOD_PRINT_IN_AUTO = 2;

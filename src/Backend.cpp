@@ -44,6 +44,7 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         // the new provider emits its first samples.
         _samplesRingBuf.fillAllWith(0);
         _nextExpectedIndex.clear();   // a new provider starts counting from 0 again
+        _samplesRingBuf.setSampleRate(0.0);   // unknown again until the new source sends its first block
 });
 }
 
@@ -85,13 +86,14 @@ bool Backend::get_run() const {
 void Backend::setRun(const bool run) {
     _run = run;
 }
-
 void Backend::dataAvailable(SampleBlockPtr block) {
     if (!block || !block->isValid()) {
         qWarning() << "Dropped an invalid SampleBlock";
         return;
     }
     checkContinuity(*block);
+    // Rate first, samples second: a reader never sees new samples with an old rate.
+    _samplesRingBuf.setSampleRate(block->sampleRate);
     _samplesRingBuf.pushBlock(block->samples.data(), block->samples.size());
     setMaxVoltage(block->samples);
 }

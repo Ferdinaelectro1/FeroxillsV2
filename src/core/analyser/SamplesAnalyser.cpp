@@ -62,13 +62,11 @@ std::optional<unsigned long> SamplesAnalyser::getFirstRisingPos(const QVector<do
     return std::nullopt;
 }
 
-std::optional<double> SamplesAnalyser::getPeriod(const QVector<double> &samples) {
+std::optional<double> SamplesAnalyser::getPeriod(const QVector<double>& samples, const double sampleRate) {
+    if (!(sampleRate > 0.0)) return std::nullopt;   // no time base, no period in seconds
     const auto [firstRisingPos, secondRisingPos] = getTwoRisingPos(samples);
-    if (firstRisingPos == secondRisingPos) {
-        return std::nullopt;
-    }
-    const double period = static_cast<double>(secondRisingPos - firstRisingPos)*(1.0 / Feroxills::Constants::SAMPLING_FREQUENCY);
-    return period;
+    if (firstRisingPos == secondRisingPos) return std::nullopt;
+    return static_cast<double>(secondRisingPos - firstRisingPos) / sampleRate;
 }
 
 std::pair<double, double> SamplesAnalyser::getMinMaxVoltage(const QVector<double> &samples) {

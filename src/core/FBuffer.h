@@ -22,6 +22,8 @@ public:
     void clear();
     void fillAllWith(T value = 0);
     [[nodiscard]] uint64_t totalPushed() const; ///< returns total number of elements pushed since app start
+    void setSampleRate(double hz);
+    [[nodiscard]] double sampleRate() const;   // 0.0 until a source has spoken
     // Returns the n most recent elements AND the total-pushed counter,
     // both read atomically under the same lock — guarantees they're consistent.
     QVector<T> getRecentWindowsWithCount(size_t n, uint64_t &outTotalPushed) const;
@@ -34,6 +36,7 @@ private:
     unsigned long m_size;
     mutable QMutex m_mutex;
     uint64_t m_number_of_data_all_pushed = 0;
+    double m_sample_rate = 0.0;
 
     [[nodiscard]] QVector<T> getRecentWindows_locked(size_t win_size) const;
 };
@@ -190,4 +193,16 @@ void FRingBuf<T,capacity>::pushBlock(const T* data, size_t n) {
 
     m_write_index = (m_write_index + n) % capacity;
     m_size = std::min<size_t>(capacity, m_size + n);
+}
+
+template<typename T, size_t capacity>
+void FRingBuf<T,capacity>::setSampleRate(const double hz) {
+    QMutexLocker locker(&m_mutex);
+    m_sample_rate = hz;
+}
+
+template<typename T, size_t capacity>
+double FRingBuf<T,capacity>::sampleRate() const {
+    QMutexLocker locker(&m_mutex);
+    return m_sample_rate;
 }

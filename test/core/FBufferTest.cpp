@@ -35,6 +35,13 @@ private slots:
         QCOMPARE(underTest.size(), reference.size());
         QCOMPARE(underTest.getRecentWindows(8), reference.getRecentWindows(8));
     }
+
+    void sampleRateIsUnknownUntilSet() {
+        FRingBuf<double, 8> buf;
+        QCOMPARE(buf.sampleRate(), 0.0);
+        buf.setSampleRate(960.0);
+        QCOMPARE(buf.sampleRate(), 960.0);
+    }
 };
 
 QTEST_MAIN(FBufferTest)

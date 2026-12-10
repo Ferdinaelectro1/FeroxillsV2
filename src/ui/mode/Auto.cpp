@@ -13,13 +13,13 @@
  * Retrieve 512 samples starting from the trigger index in the ring buffer.
 */
 
-void AutoMode::applyAutoScale (const QVector<double>& snapshot) {
+void AutoMode::applyAutoScale(const QVector<double>& snapshot, const double sampleRate) {
     if (_scaled) return;
     const auto [min, max] = SamplesAnalyser::getMinMaxVoltage(snapshot);
     const double marge_of_voltage = max - min;
     const auto vPerDiv = static_cast<float>(marge_of_voltage/Feroxills::Constants::VERTICAL_DIVISIONS) ;//
     const auto suggetvPerDiv = SamplesAnalyser::getVerticalAdaptedScale(vPerDiv);
-    const auto signalPeriod = SamplesAnalyser::getPeriod(snapshot);
+    const auto signalPeriod = SamplesAnalyser::getPeriod(snapshot, sampleRate);
     if (signalPeriod.has_value()) {
         const auto suggestPeriod = (signalPeriod.value() * Feroxills::Constants::NUMBER_OF_PERIOD_PRINT_IN_AUTO) / Feroxills::Constants::HORIZONTAL_DIVISIONS;
         FSettings::instance()->setTimeDiv(SamplesAnalyser::getHorizontalAdaptedScale(static_cast<float>(suggestPeriod),_currentHorizontalScale));
@@ -52,7 +52,7 @@ void AutoMode::processDisplaySamples(FRingBuf<double, Feroxills::Constants::RING
             for (size_t i = 0; i < window_size; i++) {
                 window[i] = snapshot[offset + static_cast<qsizetype>(i)];
             }
-            applyAutoScale(snapshot);
+            applyAutoScale(snapshot, ringBuf->sampleRate());     // roll fallback branch
         }
     } else {
         // "filling" state: ignore any new trigger candidate, just count elapsed samples since the accepted trigger
@@ -72,6 +72,6 @@ void AutoMode::processDisplaySamples(FRingBuf<double, Feroxills::Constants::RING
         for (size_t i = 0; i < window_size; i++) {
             window[i] = fullWindow[static_cast<qsizetype>(i)];
         }
-        applyAutoScale(fullWindow);
+        applyAutoScale(fullWindow, ringBuf->sampleRate());   // triggered branch
     }
 }

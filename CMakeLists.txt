@@ -51,6 +51,7 @@ qt_add_executable(appFeroxills
         src/io/SerialProvider.h
         src/io/SerialPortUtils.h
         src/core/SampleBlock.h
+        src/core/TimeBase.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -117,3 +118,14 @@ add_test(NAME SampleBlockTest COMMAND SampleBlockTest)
 qt_add_executable(FBufferTest test/core/FBufferTest.cpp)
 target_link_libraries(FBufferTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME FBufferTest COMMAND FBufferTest)
+
+qt_add_executable(TimeBaseTest test/core/TimeBaseTest.cpp)
+target_link_libraries(TimeBaseTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME TimeBaseTest COMMAND TimeBaseTest)
+
+qt_add_executable(SamplesAnalyserTest
+        test/core/SamplesAnalyserTest.cpp
+        src/core/analyser/SamplesAnalyser.cpp)
+target_include_directories(SamplesAnalyserTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(SamplesAnalyserTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME SamplesAnalyserTest COMMAND SamplesAnalyserTest)
