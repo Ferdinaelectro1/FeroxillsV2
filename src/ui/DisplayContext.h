@@ -47,14 +47,15 @@ public:
          qDebug() << "New mode" << new_mode;
     }
 
-
-    void processDisplaySamples(FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf, double *window, const size_t window_size) const {
-        if (_current_mode) {
-            _current_mode->processDisplaySamples(ringBuf, window, window_size);
-        } else {
-            qWarning() << "No processing system found";
-        }
-    }
+    [[nodiscard]] std::optional<ScaleSuggestion> processDisplaySamples(
+        FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
+        double *window, const size_t window_size) const {
+         if (_current_mode) {
+             return _current_mode->processDisplaySamples(ringBuf, window, window_size);
+         }
+         qWarning() << "No processing system found";
+         return std::nullopt;
+     }
 
 private:
     std::unique_ptr<FDisplayMode> _current_mode;

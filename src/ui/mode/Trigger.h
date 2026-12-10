@@ -18,7 +18,7 @@ class TriggerMode final : public  FDisplayMode {
     Q_OBJECT
 public:
     TriggerMode();
-    void processDisplaySamples(FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,double *window, size_t window_size) override;
+    std::optional<ScaleSuggestion> processDisplaySamples(FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,double *window, size_t window_size) override;
     [[nodiscard]] DisplayMode  getModeType() const  override {
         return TRIGGER;
     }

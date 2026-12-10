@@ -10,13 +10,14 @@
 
 class AutoMode final : public  FDisplayMode {
 public:
-    void processDisplaySamples(FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf, double *window, size_t window_size) override;
+    std::optional<ScaleSuggestion> processDisplaySamples(
+      FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
+      double *window, size_t window_size) override;
     [[nodiscard]] DisplayMode  getModeType() const  override {
         return AUTO;
     }
 private:
-    void applyAutoScale(const QVector<double>& snapshot, double sampleRate);
-    bool _scaled = false;
+    [[nodiscard]] std::optional<ScaleSuggestion> computeAutoScale(const QVector<double>& snapshot, double sampleRate);    bool _scaled = false;
     float _currentHorizontalScale = 0.0;
     bool _holdoffActive = true;
     uint64_t _pushCountAtTrigger = 0;

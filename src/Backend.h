@@ -53,6 +53,7 @@ private:
 
     void updateTimeDivLimits(double sampleRate);
     double _limitsSampleRate = 0.0;   // rate the time/div limits were last computed for
+    void applyScaleSuggestion(const std::optional<ScaleSuggestion>& suggestion);
 
 public slots:
     void onTimeOut();

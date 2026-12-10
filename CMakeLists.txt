@@ -146,3 +146,12 @@ target_include_directories(FSettingsLimitsTest PRIVATE ${CMAKE_SOURCE_DIR})
 # Same Qt modules as FeroxillsTests / FViewModelTest
 target_link_libraries(FSettingsLimitsTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME FSettingsLimitsTest COMMAND FSettingsLimitsTest)
+
+qt_add_executable(AutoModeTest
+        test/ui/AutoModeTest.cpp
+        src/ui/mode/Auto.cpp
+        src/ui/DisplayMode.h      # has Q_OBJECT: listed so AUTOMOC generates its meta-object code
+        src/core/analyser/SamplesAnalyser.cpp)
+target_include_directories(AutoModeTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(AutoModeTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME AutoModeTest COMMAND AutoModeTest)

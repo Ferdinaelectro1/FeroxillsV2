@@ -17,21 +17,21 @@ TriggerMode::TriggerMode() {
     });
 }
 
-void TriggerMode::processDisplaySamples(FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf, double *window,const size_t window_size) {
+std::optional<ScaleSuggestion> TriggerMode::processDisplaySamples(FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf, double *window,const size_t window_size) {
     if (!_triggerLevel.has_value()) {
         for (int i= 0; i < window_size; i++) {
             window[i] = 0;
         }
-        return;
+        return std::nullopt;
     }
-    if (ringBuf->size() < 2000 + window_size) return;
+    if (ringBuf->size() < 2000 + window_size) return std::nullopt;
     // store 2000 + 512 samples from the ring buffer for later display
     // do not use the ring buffer directly because analysis may still push data
     // while the trigger index becomes invalid
     if (_trigger_type == TriggerType::SINGLE_SHOOT_TRIGGER) {
         if (_trigger_is_detected) {
             window = _oldWindow.data(); // send the previously captured buffer
-            return;
+            return std::nullopt;
         }
     }
 

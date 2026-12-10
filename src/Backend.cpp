@@ -116,7 +116,8 @@ void Backend::onTimeOut() {
         }
         // Send the data to the display-processing system to decide how to render it
         // using the circular buffer
-        _display_context.processDisplaySamples(&_samplesRingBuf,_displaySamples.data(),Feroxills::Constants::MAX_WINDOWS_SIZE);
+        applyScaleSuggestion(_display_context.processDisplaySamples(
+            &_samplesRingBuf, _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
         emit displaySamplesReady(_displaySamples, _samplesRingBuf.sampleRate());
     }
 }
@@ -131,4 +132,11 @@ void Backend::updateTimeDivLimits(const double sampleRate) {
 
 ProviderSourceController * Backend::getProviderSourceController() const {
     return  _source_controller;
+}
+
+void Backend::applyScaleSuggestion(const std::optional<ScaleSuggestion>& suggestion) {
+    if (!suggestion) return;
+    auto *settings = FSettings::instance();
+    if (suggestion->timeDiv) settings->setTimeDiv(*suggestion->timeDiv);   // clamped by FSettings
+    if (suggestion->voltDiv) settings->setCh1VoltDiv(*suggestion->voltDiv);
 }
