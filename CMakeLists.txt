@@ -113,3 +113,7 @@ add_test(NAME FeroxillsTests COMMAND FeroxillsTests)
 qt_add_executable(SampleBlockTest test/core/SampleBlockTest.cpp)
 target_link_libraries(SampleBlockTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME SampleBlockTest COMMAND SampleBlockTest)
+
+qt_add_executable(FBufferTest test/core/FBufferTest.cpp)
+target_link_libraries(FBufferTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME FBufferTest COMMAND FBufferTest)

@@ -24,7 +24,7 @@ public:
     explicit Backend(QObject *parent = nullptr);
     ~Backend() override = default;
     [[nodiscard]] double getMaxVoltage() const;
-    void setMaxVoltage(const QVector<double>& voltageSamples);
+    void setMaxVoltage(const std::vector<double>& voltageSamples);
     [[nodiscard]] DisplayContext* getDisplayContext() { return &_display_context; }
     [[nodiscard]] bool get_run() const;
     [[nodiscard]] ProviderSourceController *getProviderSourceController() const ;
@@ -47,6 +47,9 @@ private:
     DisplayContext _display_context;
     bool _run = true;
     SamplesAnalyser _analyser;
+    void checkContinuity(const SampleBlock& block);
+    // Next startIndex we expect, per channel. Used to detect lost samples.
+    std::unordered_map<uint32_t, uint64_t> _nextExpectedIndex;
 
 public slots:
     void onTimeOut();

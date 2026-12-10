@@ -43,6 +43,7 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         // previous provider's last frame stays frozen on screen until
         // the new provider emits its first samples.
         _samplesRingBuf.fillAllWith(0);
+        _nextExpectedIndex.clear();   // a new provider starts counting from 0 again
 });
 }
 
@@ -50,13 +51,31 @@ double Backend::getMaxVoltage() const {
     return  _maxVoltage;
 }
 
-void Backend::setMaxVoltage(const QVector<double>& voltageSamples) {
-    for (const double voltage :  voltageSamples) {
-        if (voltage > _maxVoltage) {
-            _maxVoltage = voltage;
-            emit MaxVoltageChanged();
+void Backend::setMaxVoltage(const std::vector<double>& voltageSamples) {
+    // Scan the whole block first, then notify QML at most once per block
+    // (the old version could emit once per sample).
+    double blockMax = _maxVoltage;
+    for (const double v : voltageSamples)
+        blockMax = std::max(blockMax, v);
+    if (blockMax > _maxVoltage) {
+        _maxVoltage = blockMax;
+        emit MaxVoltageChanged();
+    }
+}
+
+void Backend::checkContinuity(const SampleBlock& block) {
+    const auto it = _nextExpectedIndex.find(block.channel);
+    if (it != _nextExpectedIndex.end()) {
+        const uint64_t expected = it->second;
+        if (block.startIndex > expected) {
+            qWarning() << "Lost" << (block.startIndex - expected)
+                       << "samples on channel" << block.channel;
+        } else if (block.startIndex < expected) {
+            qWarning() << "Stream went backwards on channel" << block.channel
+                       << "(expected" << expected << "got" << block.startIndex << ")";
         }
     }
+    _nextExpectedIndex[block.channel] = block.endIndex();
 }
 
 bool Backend::get_run() const {
@@ -72,13 +91,9 @@ void Backend::dataAvailable(SampleBlockPtr block) {
         qWarning() << "Dropped an invalid SampleBlock";
         return;
     }
-    // Temporary bridge: the rest of Backend still works with QVector<double>.
-    // This goes away in step 1c.
-    _samples = QVector<double>(block->samples.begin(), block->samples.end());
-    for (const double ech : _samples)
-        _samplesRingBuf.push(ech);
-
-    setMaxVoltage(_samples);
+    checkContinuity(*block);
+    _samplesRingBuf.pushBlock(block->samples.data(), block->samples.size());
+    setMaxVoltage(block->samples);
 }
 
 void Backend::onTimeOut() {

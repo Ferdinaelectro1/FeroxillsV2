@@ -2,6 +2,8 @@
 #include <QVector>
 #include <QDebug>
 #include <QMutex>
+#include <algorithm>
+#include <cassert>
 
 template<typename T,size_t capacity>
 class FRingBuf {
@@ -11,6 +13,7 @@ public:
     [[nodiscard]] unsigned long size() const;
     [[nodiscard]] size_t freeSpace() const { return capacity - m_size; }
     void push(T newValue);
+    void pushBlock(const T* data, size_t n);   // one lock for the whole block
     //T read();
     void advanceRead(size_t n); // advance the window by the specified step
     void getWindow(T* out,size_t windowSize);
@@ -166,4 +169,25 @@ bool FRingBuf<T,capacity>::tryGetWindowSinceTrigger(const uint64_t pushCountAtTr
     const QVector<T> recent = getRecentWindows_locked(available); // "available" (fixed), consistent with "total"
     outWindow = recent.mid(0, window_size);
     return true;
+}
+
+template<typename T, size_t capacity>
+void FRingBuf<T,capacity>::pushBlock(const T* data, size_t n) {
+    if (!data || n == 0) return;
+    QMutexLocker locker(&m_mutex);
+
+    // Count everything we were given, even what we cannot keep below.
+    m_number_of_data_all_pushed += n;
+    // A block larger than the whole buffer: only its tail can survive.
+    if (n > capacity) {
+        data += n - capacity;
+        n = capacity;
+    }
+    // Copy in at most two segments: up to the physical end, then wrap to the start.
+    const size_t first = std::min(n, capacity - static_cast<size_t>(m_write_index));
+    std::copy(data, data + first, m_data + m_write_index);
+    std::copy(data + first, data + n, m_data);   // empty range when no wrap-around
+
+    m_write_index = (m_write_index + n) % capacity;
+    m_size = std::min<size_t>(capacity, m_size + n);
 }
