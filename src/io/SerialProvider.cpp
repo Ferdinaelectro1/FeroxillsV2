@@ -80,8 +80,15 @@ void SerialProvider::connect_acquisitionSignal() {
             const double sample_voltage = static_cast<double>(sample) * _settings->getMaxVoltage() / _settings->getResolution();
             _samples.push_back(sample_voltage);
             if (_samples.size() >= N_samples_per_packet) {
-                emit samplesAvailable(_samples);
-                _samples.clear();
+                auto block = std::make_shared<SampleBlock>();
+                block->channel    = 0;
+                // 8N1 framing = 10 bits on the wire per byte (start + 8 data + stop)
+                block->sampleRate = static_cast<double>(_settings->getBaudRate()) / 10.0;
+                block->startIndex = _nextIndex;
+                block->samples    = std::move(_samples);   // steal the data, no copy
+                _nextIndex       += block->samples.size();
+                _samples.clear();                          // moved-from: put it back in a known state
+                emit samplesAvailable(block);
             }
         }
     });

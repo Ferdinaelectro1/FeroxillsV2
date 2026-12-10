@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <vector>
 #include <cstddef>
+#include <memory>
 
 /**
  * A chunk of consecutive samples from ONE channel, with the metadata
@@ -24,5 +25,7 @@ struct SampleBlock {
     [[nodiscard]] uint64_t endIndex() const { return startIndex + samples.size(); } // one past the last
     [[nodiscard]] bool     isValid() const { return sampleRate > 0.0 && !samples.empty(); }
 };
+
+using SampleBlockPtr = std::shared_ptr<const SampleBlock>;
 
 #endif //FEROXILLS_SAMPLEBLOCK_H

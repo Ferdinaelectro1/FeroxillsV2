@@ -13,8 +13,6 @@
 #include "ProviderSettings.h"
 #include "src/core/SignalType.h"
 
-#define BUFFER_SIZE 512
-
 class SoftwareProvider;
 
 class SoftwareProviderSettings final : public ProviderSettings {
@@ -91,10 +89,10 @@ private slots:
     void send_Samples();
 
 private:
-    QVector<double> m_samples;
-    QVector<double> m_samples_to_send;
+    static constexpr double kSampleRate      = 44100.0; // Hz
+    static constexpr int    kSamplesPerBlock = 512;
+    uint64_t m_nextIndex = 0;   // absolute index of the next sample to generate
     QTimer* m_timer;
-    long m_t;
     std::unique_ptr<const SoftwareProviderSettings> m_settings;
 };
 

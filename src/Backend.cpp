@@ -67,9 +67,14 @@ void Backend::setRun(const bool run) {
     _run = run;
 }
 
-void Backend::dataAvailable(const QVector<double>& data) {
-    _samples = data.toVector();
-
+void Backend::dataAvailable(SampleBlockPtr block) {
+    if (!block || !block->isValid()) {
+        qWarning() << "Dropped an invalid SampleBlock";
+        return;
+    }
+    // Temporary bridge: the rest of Backend still works with QVector<double>.
+    // This goes away in step 1c.
+    _samples = QVector<double>(block->samples.begin(), block->samples.end());
     for (const double ech : _samples)
         _samplesRingBuf.push(ech);
 

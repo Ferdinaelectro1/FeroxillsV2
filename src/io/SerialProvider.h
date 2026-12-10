@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "ISampleProvider.h"
+#include <vector>
 
 class SerialSettings final : public ProviderSettings {
     Q_OBJECT
@@ -65,7 +66,8 @@ public:
 private:
     const uint16_t N_samples_per_packet = 12;
     QSerialPort *_serialPort;
-    QVector<double> _samples;
+    std::vector<double> _samples;
+    uint64_t _nextIndex = 0;
     std::unique_ptr<const SerialSettings> _settings;
 
     //Method override de interface

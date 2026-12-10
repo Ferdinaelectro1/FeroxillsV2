@@ -6,6 +6,8 @@
 #include "Factory.h"
 
 ProviderSourceController::ProviderSourceController(const ProviderType::Type init_type, const ProviderSettings* init_settings, QObject *parent) : QObject(parent) {
+    qRegisterMetaType<ProviderState>("ProviderState");
+    qRegisterMetaType<SampleBlockPtr>("SampleBlockPtr");
     _current_provider_thread = new QThread(this);
     _current_provider_thread->start();
     _current_provider_source_type = init_type;
@@ -13,7 +15,6 @@ ProviderSourceController::ProviderSourceController(const ProviderType::Type init
     connectSettingsSignal();
     _pending_provider_source_type = init_type;
     _current_provider = initializeProviderSourceController(init_type, _current_provider_settings.get());
-    qRegisterMetaType<ProviderState>("ProviderState");//Allow Qt to know this enum type in her Queue event
     _stop_in_progress = false;
 }
 

@@ -7,6 +7,7 @@
 #include <qobject.h>
 #include "ProviderSettings.h"
 #include "ProviderType.h"
+#include "src/core/SampleBlock.h"
 
 class ISampleProvider : public  QObject {
     Q_OBJECT
@@ -29,7 +30,7 @@ public slots:
 
     signals:
     void providerStopped(ProviderState state);
-    void samplesAvailable(const QVector<double>& );
+    void samplesAvailable(SampleBlockPtr block);
 
 private:
     virtual void doModifyAcquisitionSettings(const ProviderSettings* settings) {};

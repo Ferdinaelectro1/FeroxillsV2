@@ -50,7 +50,8 @@ private:
 
 public slots:
     void onTimeOut();
-    void dataAvailable(const QVector<double>& data);
+    void dataAvailable(SampleBlockPtr block);
+
 };
 
 #endif //FEROXILLS_BACKEND_H

@@ -28,7 +28,7 @@ public:
      ~ProviderSourceController() override;
 
      signals:
-     void samplesAvailable(const QVector<double>& );
+     void samplesAvailable(SampleBlockPtr block);
      void currentProviderTypeChanged(ProviderType::Type new_type);
      void currentProviderSettingsChanged();
 

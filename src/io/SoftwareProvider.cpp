@@ -9,13 +9,8 @@ SoftwareProvider::SoftwareProvider(QObject *parent)
     : ISampleProvider(parent)
 {
     m_timer = new QTimer(this);
-    m_samples.reserve(BUFFER_SIZE);
-    m_samples.resize(BUFFER_SIZE);
-    m_samples_to_send.reserve(BUFFER_SIZE);
-    m_samples_to_send.resize(BUFFER_SIZE);
     m_settings = nullptr;
     connect(m_timer,&QTimer::timeout,this,&SoftwareProvider::send_Samples);
-    m_t = 0;
 }
 
 void SoftwareProvider::doStartAcquisition(const ProviderSettings *settings)
@@ -50,23 +45,16 @@ void SoftwareProvider::doModifyAcquisitionSettings(const ProviderSettings *setti
 
 void SoftwareProvider::send_Samples()
 {
-    // 1) swap: the filled buffer becomes sendable
-    std::swap(m_samples, m_samples_to_send);
+    auto block = std::make_shared<SampleBlock>();
+    block->channel    = 0;
+    block->sampleRate = kSampleRate;
+    block->startIndex = m_nextIndex;
+    block->samples.reserve(kSamplesPerBlock);
 
-    // 2) send the previous buffer
-    if (!m_samples_to_send.isEmpty()) {
-        emit samplesAvailable(m_samples_to_send);
-    }
+    constexpr double dt = 1.0 / kSampleRate;
 
-    // 3) fill the new buffer
-    m_samples.clear();
-    m_samples.reserve(512);
-
-    constexpr  double sampleRate = 44100.0;
-    constexpr  double dt = 1.0 / sampleRate;
-
-    for (int i = 0; i < 512; ++i) {
-        const double t = m_t * dt;
+    for (int i = 0; i < kSamplesPerBlock; ++i) {
+        const double t = m_nextIndex * dt;
 
         double value = 0.0;
         switch (m_settings->get_type()) {
@@ -148,8 +136,9 @@ void SoftwareProvider::send_Samples()
                 break;
         }
 
-        m_samples.push_back(value);
-        m_t++; // global time increment
+        block->samples.push_back(value);
+        ++m_nextIndex;
     }
+    emit samplesAvailable(block);   // shared_ptr<SampleBlock> converts to shared_ptr<const SampleBlock>s
 }
 
