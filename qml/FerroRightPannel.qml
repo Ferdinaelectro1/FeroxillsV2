@@ -8,7 +8,6 @@ import "components/"
 
 Item {
     id: root1
-    property var currentDisplayModeObject: null
     property int currentMode : 0
     // --- RIGHT PANEL (buttons) ---
     implicitWidth: 250
@@ -111,10 +110,8 @@ Item {
         }//combo box
     }
     Connections {
-        target: backend
-        function onTriggerModeDisplayInvoked(triggerDisplayMode)
-        {
-            currentDisplayModeObject = triggerDisplayMode;
+        target: backend.display_context
+        function onTriggerModeActivated() {
             triggerModePopup.open()
         }
     }
@@ -122,7 +119,7 @@ Item {
         id : parametresPopup
         title : qsTr("Trigger Level")
         onValidate: function(value) {
-            currentDisplayModeObject.setTriggerLevel(value)
+            backend.display_context.setTriggerLevel(value)
             parametresPopup.close()
         }
     }

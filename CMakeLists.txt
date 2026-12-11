@@ -29,8 +29,6 @@ qt_add_executable(appFeroxills
         src/ui/DisplayContext.h
         src/core/analyser/SamplesAnalyser.cpp
         src/core/analyser/SamplesAnalyser.h
-        src/core/event/EventBus.cpp
-        src/core/event/EventBus.h
         src/core/debug/debug.cpp
         src/core/debug/debug.h
         src/io/ISampleProvider.h
@@ -155,3 +153,12 @@ qt_add_executable(AutoModeTest
 target_include_directories(AutoModeTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(AutoModeTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME AutoModeTest COMMAND AutoModeTest)
+
+qt_add_executable(TriggerModeTest
+        test/ui/TriggerModeTest.cpp
+        src/ui/mode/Trigger.cpp
+        src/ui/DisplayMode.h
+        src/core/analyser/SamplesAnalyser.cpp)
+target_include_directories(TriggerModeTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(TriggerModeTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME TriggerModeTest COMMAND TriggerModeTest)

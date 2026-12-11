@@ -34,7 +34,6 @@ public:
         void displaySamplesReady(const QVector<double>& window, double sampleRate);
         void MaxVoltageChanged();
         void runChanged();
-        void triggerModeDisplayInvoked(QObject *triggerDisplayMode);
         void suggestVoltPerDiv(float );
 
 private:

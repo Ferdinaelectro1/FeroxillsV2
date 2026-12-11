@@ -5,31 +5,28 @@
 #ifndef FEROXILLS_TRIGGER_H
 #define FEROXILLS_TRIGGER_H
 
-
+#include <vector>
 #include "../DisplayMode.h"
-#include <QDebug>
+#include "../../core/TriggerConfig.h"
 
-enum class TriggerType {
-    CONTINUOUS_TRIGGER = 0,
-    SINGLE_SHOOT_TRIGGER = 1
-};
-
-class TriggerMode final : public  FDisplayMode {
-    Q_OBJECT
+class TriggerMode final : public FDisplayMode {
 public:
-    TriggerMode();
-    std::optional<ScaleSuggestion> processDisplaySamples(FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,double *window, size_t window_size) override;
-    [[nodiscard]] DisplayMode  getModeType() const  override {
-        return TRIGGER;
-    }
-    Q_INVOKABLE void setTriggerLevel(double triggerLevel);
-    Q_INVOKABLE [[nodiscard]] double getTriggerLevel() const;
+    explicit TriggerMode(const TriggerConfig &config = {});
+
+    std::optional<ScaleSuggestion> processDisplaySamples(
+        FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
+        double *window, size_t window_size) override;
+
+    [[nodiscard]] DisplayMode getModeType() const override { return TRIGGER; }
+
+    /// Replaces the configuration and re-arms the trigger (a new single shot may fire).
+    void setConfig(const TriggerConfig &config);
+    [[nodiscard]] const TriggerConfig &config() const { return _config; }
 
 private:
-    std::optional<double> _triggerLevel;
-    bool _trigger_is_detected = false;
-    TriggerType _trigger_type;
-    QVector<double> _oldWindow = {0};
+    TriggerConfig _config;
+    bool _captured = false;               // single shot: a capture has been taken
+    std::vector<double> _capturedWindow;  // single shot: the frozen frame
 };
 
 

@@ -5,7 +5,6 @@
 #include "Backend.h"
 #include "core/FConstantes.h"
 #include "core/FSettings.h"
-#include "core/event/EventBus.h"
 #include "io/SoftwareProvider.h"
 #include "core/TimeBase.h"
 
@@ -32,8 +31,6 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
     _source_controller = new ProviderSourceController(ProviderType::SOFTWARE_SOURCE,&s,this);
     _displaySamples.resize(Feroxills::Constants::MAX_WINDOWS_SIZE, 0.0);
     connect(_source_controller,&ProviderSourceController::samplesAvailable,this,&Backend::dataAvailable);
-    /*Re-emit the signal coming from the event bus in the backend so the trigger parameters can be retrieved from QML*/
-    connect(EventBus::getInstance(),&EventBus::TriggerModeDisplayInvoked,this,&Backend::triggerModeDisplayInvoked);
     _timer = new QTimer(this);
     connect(_timer,&QTimer::timeout,this,&Backend::onTimeOut); //timer d'affichage de chaque frame (on peut regler le fps ici)
     _timer->setInterval(50);
