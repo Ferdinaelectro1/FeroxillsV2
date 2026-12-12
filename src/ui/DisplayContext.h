@@ -8,20 +8,25 @@
 #include <memory>
 #include <optional>
 #include <QDebug>
+#include <QObject>
 
-#include "DisplayMode.h"
-#include "mode/Auto.h"
-#include "mode/Continu.h"
-#include "mode/Trigger.h"
+#include "DisplayModeEnum.h"
 #include "../core/FConstantes.h"
 #include "../core/FSettings.h"
 #include "../core/TriggerConfig.h"
+#include "../core/display/IDisplayMode.h"
+#include "../core/display/Auto.h"
+#include "../core/display/Continu.h"
+#include "../core/display/Trigger.h"
 
+/// QML-facing adapter around the current display mode: it creates the modes,
+/// remembers the trigger configuration and tells QML when to open the trigger popups.
 class DisplayContext final : public QObject {
     Q_OBJECT
 public:
-    explicit DisplayContext(QObject *parent = nullptr, std::unique_ptr<FDisplayMode> initMode = nullptr)
-        : QObject(parent), _current_mode(std::move(initMode)) {
+    explicit DisplayContext(QObject *parent = nullptr,
+                            const DisplayModeEnum::Mode initialMode = DisplayModeEnum::CONTINU)
+        : QObject(parent), _currentModeId(initialMode) {
         // The trigger type is a persisted user setting. The mode itself never reads it:
         // we read it here and hand it over.
         _triggerConfig.type = static_cast<TriggerType>(FSettings::instance()->getTriggerModeTriggerType());
@@ -29,35 +34,26 @@ public:
             _triggerConfig.type = static_cast<TriggerType>(FSettings::instance()->getTriggerModeTriggerType());
             pushTriggerConfig();
         });
+        _current_mode = makeMode(initialMode);
     }
     ~DisplayContext() override = default;
 
-    void setCurrentMode(std::unique_ptr<FDisplayMode> new_mode) {
-        _current_mode = std::move(new_mode);
+    Q_INVOKABLE [[nodiscard]] DisplayModeEnum::Mode getCurrentMode() const {
+        return _currentModeId;
     }
 
-    Q_INVOKABLE [[nodiscard]] FDisplayMode::DisplayMode getCurrentMode() const {
-        qDebug() << "Current mode: " << _current_mode->getModeType();
-        return _current_mode->getModeType();
-    }
-
-    Q_INVOKABLE void setNewMode(const FDisplayMode::DisplayMode new_mode) {
-        switch (new_mode) {
-            case FDisplayMode::AUTO:
-                setCurrentMode(std::make_unique<AutoMode>());
-                break;
-            case FDisplayMode::CONTINU:
-                setCurrentMode(std::make_unique<ContinuMode>());
-                break;
-            case FDisplayMode::TRIGGER:
-                setCurrentMode(std::make_unique<TriggerMode>(_triggerConfig));
-                emit triggerModeActivated();   // QML opens the trigger popups
-                break;
-            default:
-                qWarning() << "Assignment of the new mode failed";
-                break;
+    Q_INVOKABLE void setNewMode(const DisplayModeEnum::Mode newMode) {
+        auto mode = makeMode(newMode);
+        if (!mode) {
+            qWarning() << "Assignment of the new mode failed";
+            return;
         }
-        qDebug() << "New mode" << new_mode;
+        _current_mode = std::move(mode);
+        _currentModeId = newMode;
+        if (newMode == DisplayModeEnum::TRIGGER) {
+            emit triggerModeActivated();   // QML opens the trigger popups
+        }
+        qDebug() << "New mode" << newMode;
     }
 
     /// Called from QML once the user has entered a trigger level.
@@ -80,14 +76,24 @@ signals:
     void triggerModeActivated();
 
 private:
+    [[nodiscard]] std::unique_ptr<IDisplayMode> makeMode(const DisplayModeEnum::Mode id) const {
+        switch (id) {
+            case DisplayModeEnum::AUTO:    return std::make_unique<AutoMode>();
+            case DisplayModeEnum::CONTINU: return std::make_unique<ContinuMode>();
+            case DisplayModeEnum::TRIGGER: return std::make_unique<TriggerMode>(_triggerConfig);
+            default:                       return nullptr;
+        }
+    }
+
     void pushTriggerConfig() {
         if (auto *trigger = dynamic_cast<TriggerMode *>(_current_mode.get())) {
             trigger->setConfig(_triggerConfig);
         }
     }
 
-    std::unique_ptr<FDisplayMode> _current_mode;
+    DisplayModeEnum::Mode _currentModeId;
     TriggerConfig _triggerConfig;   // survives mode switches: the level is remembered
+    std::unique_ptr<IDisplayMode> _current_mode;
 };
 
 #endif //FEROXILLS_DISPLAYCONTEXT_H

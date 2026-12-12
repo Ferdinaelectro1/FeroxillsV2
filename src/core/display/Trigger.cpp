@@ -4,7 +4,7 @@
 
 #include "Trigger.h"
 #include <algorithm>
-#include "../../core/analyser/SamplesAnalyser.h"
+#include "../analyser/SamplesAnalyser.h"
 
 TriggerMode::TriggerMode(const TriggerConfig &config) : _config(config) {}
 

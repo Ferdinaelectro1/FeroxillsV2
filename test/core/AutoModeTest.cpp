@@ -5,7 +5,10 @@
 #include <QTest>
 #include <cmath>
 #include <vector>
-#include "src/ui/mode/Auto.h"
+#include "src/core/display/Auto.h"
+#include <type_traits>
+#include <QObject>
+static_assert(!std::is_base_of_v<QObject, IDisplayMode>, "display modes must stay plain C++");
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;

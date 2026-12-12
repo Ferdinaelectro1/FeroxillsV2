@@ -20,7 +20,7 @@ static void printSamplesParameter(const SamplesParameter& param) {
     qDebug() << "**Frequency = "<<1/(param.periodSamples * ech_freq);
 }
 
-Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_context(this,std::make_unique<ContinuMode>()) {
+Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_context(this, DisplayModeEnum::CONTINU) {
     qDebug() << "App launch";
     auto s = SoftwareProviderSettings();
     s.set_interval_ms(10);

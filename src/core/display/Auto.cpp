@@ -1,6 +1,6 @@
 #include "Auto.h"
-#include "../../core/analyser/SamplesAnalyser.h"
-#include "../../core/FConstantes.h"
+#include "../analyser/SamplesAnalyser.h"
+#include "../FConstantes.h"
 
 std::optional<ScaleSuggestion> AutoMode::computeAutoScale(const QVector<double>& snapshot, const double sampleRate) {
     if (_scaled) return std::nullopt;   // auto-scale happens once per mode instance

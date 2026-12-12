@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
         []() { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
 
-    qmlRegisterUncreatableType<FDisplayMode>("Feroxills.DisplayMode", 1, 0, "FDisplayMode", "Enum only");
+    qmlRegisterUncreatableType<DisplayModeEnum>("Feroxills.DisplayMode", 1, 0, "FDisplayMode", "Enum only");
     qmlRegisterUncreatableType<SignalType>("Feroxills.SignalType", 1, 0, "SignalType", "Enum only");
     qmlRegisterUncreatableType<ProviderType>("Feroxills.ProviderType", 1, 0, "ProviderType", "Enum only");
     qmlRegisterSingletonInstance<FSettings>("Feroxills.Settings",1,0,"Settings",FSettings::instance());

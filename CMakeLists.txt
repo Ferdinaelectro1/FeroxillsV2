@@ -19,13 +19,14 @@ qt_add_executable(appFeroxills
     src/core/FBuffer.h
         src/Backend.cpp
         src/Backend.h
-        src/ui/DisplayMode.h
-        src/ui/mode/Continu.cpp
-        src/ui/mode/Continu.h
-        src/ui/mode/Trigger.cpp
-        src/ui/mode/Trigger.h
-        src/ui/mode/Auto.cpp
-        src/ui/mode/Auto.h
+        src/core/display/IDisplayMode.h
+        src/core/display/Continu.cpp
+        src/core/display/Continu.h
+        src/core/display/Trigger.cpp
+        src/core/display/Trigger.h
+        src/core/display/Auto.cpp
+        src/core/display/Auto.h
+        src/ui/DisplayModeEnum.h
         src/ui/DisplayContext.h
         src/core/analyser/SamplesAnalyser.cpp
         src/core/analyser/SamplesAnalyser.h
@@ -146,18 +147,16 @@ target_link_libraries(FSettingsLimitsTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME FSettingsLimitsTest COMMAND FSettingsLimitsTest)
 
 qt_add_executable(AutoModeTest
-        test/ui/AutoModeTest.cpp
-        src/ui/mode/Auto.cpp
-        src/ui/DisplayMode.h      # has Q_OBJECT: listed so AUTOMOC generates its meta-object code
+        test/core/AutoModeTest.cpp
+        src/core/display/Auto.cpp
         src/core/analyser/SamplesAnalyser.cpp)
 target_include_directories(AutoModeTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(AutoModeTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME AutoModeTest COMMAND AutoModeTest)
 
 qt_add_executable(TriggerModeTest
-        test/ui/TriggerModeTest.cpp
-        src/ui/mode/Trigger.cpp
-        src/ui/DisplayMode.h
+        test/core/TriggerModeTest.cpp
+        src/core/display/Trigger.cpp
         src/core/analyser/SamplesAnalyser.cpp)
 target_include_directories(TriggerModeTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(TriggerModeTest PRIVATE Qt6::Test Qt6::Core)
