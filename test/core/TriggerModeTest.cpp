@@ -5,7 +5,7 @@
 #include <QTest>
 #include <cmath>
 #include <vector>
-#include "src/ui/mode/Trigger.h"
+#include "src/core/display/Trigger.h"
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
