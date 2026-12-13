@@ -115,7 +115,16 @@ void Backend::onTimeOut() {
         // using the circular buffer
         applyScaleSuggestion(_display_context.processDisplaySamples(
             &_samplesRingBuf, _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
-        emit displaySamplesReady(_displaySamples, _samplesRingBuf.sampleRate());
+
+        // Read the time/div AFTER the suggestion was applied: Auto may have changed it.
+        // While the sample rate is unknown, this yields 0 and the view skips the frame.
+        const size_t screenSamples = Feroxills::TimeBase::samplesPerScreen(
+            FSettings::instance()->getTimeDiv(), _samplesRingBuf.sampleRate());
+        const size_t viewStart = _display_context.viewStart(screenSamples, Feroxills::Constants::MAX_WINDOWS_SIZE);
+
+        emit displaySamplesReady(_displaySamples,
+                                 static_cast<qsizetype>(viewStart),
+                                 static_cast<qsizetype>(screenSamples));
     }
 }
 

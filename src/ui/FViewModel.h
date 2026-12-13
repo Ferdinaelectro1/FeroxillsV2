@@ -15,7 +15,7 @@ class FViewModel final : public  QObject {
 public:
       explicit FViewModel(QObject *parent = nullptr);
       [[nodiscard]] QVector<QPointF> displayValues() const;
-      void setWindow(const QVector<double>& window, double sampleRate);
+      void setWindow(const QVector<double>& window, qsizetype viewStart, qsizetype screenSamples);
 
       signals:
       void displayValuesChanged();
@@ -23,9 +23,6 @@ public:
 private:
       double _verticalScale;
       QVector<QPointF> _displayValues;
-      QVector<double> _windows_display; //window that will display on the screen
-      qsizetype _size_of_window_display;
-      int _display_samples_start_index = 0;
 };
 
 #endif //FEROXILLS_FVIEWMODEL_H

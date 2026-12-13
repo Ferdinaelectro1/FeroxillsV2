@@ -72,6 +72,10 @@ public:
         return std::nullopt;
     }
 
+    [[nodiscard]] size_t viewStart(const size_t screenSamples, const size_t windowSize) const {
+        return _current_mode ? _current_mode->viewStart(screenSamples, windowSize) : 0;
+    }
+
 signals:
     void triggerModeActivated();
 

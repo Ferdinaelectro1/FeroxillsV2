@@ -69,6 +69,11 @@ private slots:
         QVERIFY(!suggestion->timeDiv.has_value());   // no rate, no period in seconds
         QVERIFY(suggestion->voltDiv.has_value());    // the amplitude does not need it
     }
+
+    void screenStartsAtTheBeginningOfTheWindowByDefault() {
+        const AutoMode mode;
+        QCOMPARE(mode.viewStart(441, 7000), size_t(0));
+    }
 };
 
 QTEST_MAIN(AutoModeTest)
