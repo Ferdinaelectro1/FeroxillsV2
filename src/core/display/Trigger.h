@@ -17,6 +17,8 @@ public:
         FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
         double *window, size_t window_size) override;
 
+    [[nodiscard]] size_t viewStart(size_t screenSamples, size_t windowSize) const override;
+
     /// Replaces the configuration and re-arms the trigger (a new single shot may fire).
     void setConfig(const TriggerConfig &config);
     [[nodiscard]] const TriggerConfig &config() const { return _config; }
@@ -25,6 +27,9 @@ private:
     TriggerConfig _config;
     bool _captured = false;
     std::vector<double> _capturedWindow;
+    /// Where the trigger sample sits inside the window. The single place that knows it:
+    /// used both to fill the window and to place the screen.
+    static size_t triggerIndex(size_t windowSize);
 };
 
 

@@ -3,6 +3,7 @@
 //
 
 #include <QTest>
+#include <algorithm>
 #include <cmath>
 #include <vector>
 #include "src/core/display/Trigger.h"
@@ -34,7 +35,7 @@ private slots:
         for (const double v : window) QCOMPARE(v, 0.0);
     }
 
-    void windowStartsOnTheRisingEdge() {
+    void triggerSampleSitsInTheMiddleWithRealHistoryBeforeIt() {
         Buffer buf;
         pushSine(buf, 3000);
         std::vector<double> window(kWindow, -1.0);
@@ -42,23 +43,42 @@ private slots:
 
         (void) mode.processDisplaySamples(&buf, window.data(), kWindow);
 
-        QVERIFY(std::abs(window[0]) < 0.07);   // the trigger sample
-        QVERIFY(window[1] > window[0]);        // rising edge
+        const size_t trig = kWindow / 2;
+        QVERIFY(std::abs(window[trig]) < 0.07);     // the trigger sample
+        QVERIFY(window[trig + 1] > window[trig]);   // rising edge right after it
+        QVERIFY(window[trig - 1] < window[trig]);   // the real signal before it, not blank
+        const bool leftIsNotBlank = std::any_of(window.begin(), window.begin() + 50,
+                                                [](const double v) { return std::abs(v) > 0.5; });
+        QVERIFY(leftIsNotBlank);
     }
 
-    void firstSamplesAreNeverBlank() {
-        // Regression: the screen shows window[0..N) where N can be tiny (high zoom).
-        // The signal must be visible there, not only in the middle of the window.
+    void screenIsCenteredOnTheTriggerAtAnyZoom_data() {
+        QTest::addColumn<int>("screenSamples");
+        for (const int n : {10, 101, 250, 499, 500})
+            QTest::newRow(qPrintable(QString::number(n))) << n;
+    }
+
+    void screenIsCenteredOnTheTriggerAtAnyZoom() {
+        // Regression: the screen shows window[start .. start+N). Its middle must be the
+        // trigger sample, whatever N is. This checks that filling the window and placing
+        // the screen agree with each other.
+        QFETCH(int, screenSamples);
         Buffer buf;
         pushSine(buf, 3000);
-        std::vector<double> window(kWindow, 0.0);
+        std::vector<double> window(kWindow, -1.0);
         TriggerMode mode(TriggerConfig{TriggerType::CONTINUOUS_TRIGGER, 0.0});
-
         (void) mode.processDisplaySamples(&buf, window.data(), kWindow);
 
-        const bool visible = std::any_of(window.begin(), window.begin() + 50,
-                                         [](const double v) { return std::abs(v) > 0.5; });
-        QVERIFY(visible);   // 50 samples = half a period: the sine reaches its peak
+        const size_t n = static_cast<size_t>(screenSamples);
+        const size_t start = mode.viewStart(n, kWindow);
+        QVERIFY(start + n <= kWindow);                          // the screen fits in the window
+        QVERIFY(std::abs(window[start + n / 2]) < 0.07);        // middle of the screen = trigger
+        QVERIFY(window[start + n / 2 + 1] > window[start + n / 2]);
+    }
+
+    void viewStartNeverUnderflows() {
+        const TriggerMode mode;
+        QCOMPARE(mode.viewStart(900, kWindow), size_t(0));   // screen wider than the window
     }
 
     void singleShotFreezesThenRearmsOnConfigChange() {
