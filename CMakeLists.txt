@@ -54,6 +54,7 @@ qt_add_executable(appFeroxills
         src/core/processing/IProcessingStage.h
         src/core/processing/ProcessingChain.h
         src/core/processing/MovingAverageStage.h
+        src/core/processing/DecimateStage.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -174,3 +175,8 @@ qt_add_executable(MovingAverageStageTest test/core/MovingAverageStageTest.cpp)
 target_include_directories(MovingAverageStageTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(MovingAverageStageTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME MovingAverageStageTest COMMAND MovingAverageStageTest)
+
+qt_add_executable(DecimateStageTest test/core/DecimateStageTest.cpp)
+target_include_directories(DecimateStageTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(DecimateStageTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME DecimateStageTest COMMAND DecimateStageTest)
