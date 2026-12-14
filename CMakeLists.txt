@@ -53,6 +53,7 @@ qt_add_executable(appFeroxills
         src/core/TimeBase.h
         src/core/processing/IProcessingStage.h
         src/core/processing/ProcessingChain.h
+        src/core/processing/MovingAverageStage.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -168,3 +169,8 @@ qt_add_executable(ProcessingChainTest test/core/ProcessingChainTest.cpp)
 target_include_directories(ProcessingChainTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(ProcessingChainTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME ProcessingChainTest COMMAND ProcessingChainTest)
+
+qt_add_executable(MovingAverageStageTest test/core/MovingAverageStageTest.cpp)
+target_include_directories(MovingAverageStageTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(MovingAverageStageTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME MovingAverageStageTest COMMAND MovingAverageStageTest)
