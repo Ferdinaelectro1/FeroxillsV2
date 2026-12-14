@@ -51,6 +51,8 @@ qt_add_executable(appFeroxills
         src/io/SerialPortUtils.h
         src/core/SampleBlock.h
         src/core/TimeBase.h
+        src/core/processing/IProcessingStage.h
+        src/core/processing/ProcessingChain.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -161,3 +163,8 @@ qt_add_executable(TriggerModeTest
 target_include_directories(TriggerModeTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(TriggerModeTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME TriggerModeTest COMMAND TriggerModeTest)
+
+qt_add_executable(ProcessingChainTest test/core/ProcessingChainTest.cpp)
+target_include_directories(ProcessingChainTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(ProcessingChainTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME ProcessingChainTest COMMAND ProcessingChainTest)

@@ -12,6 +12,7 @@
 #include "core/analyser/SamplesAnalyser.h"
 #include "core/FConstantes.h"
 #include  "io/ProviderSourceController.h"
+#include "core/processing/ProcessingChain.h"
 
 class Backend final : public QObject
 {
@@ -46,13 +47,15 @@ private:
     DisplayContext _display_context;
     bool _run = true;
     SamplesAnalyser _analyser;
-    void checkContinuity(const SampleBlock& block);
+    bool checkContinuity(const SampleBlock& block);
     // Next startIndex we expect, per channel. Used to detect lost samples.
     std::unordered_map<uint32_t, uint64_t> _nextExpectedIndex;
 
     void updateTimeDivLimits(double sampleRate);
     double _limitsSampleRate = 0.0;   // rate the time/div limits were last computed for
     void applyScaleSuggestion(const std::optional<ScaleSuggestion>& suggestion);
+
+    ProcessingChain _chain;
 
 public slots:
     void onTimeOut();

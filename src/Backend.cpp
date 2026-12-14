@@ -43,6 +43,7 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         _samplesRingBuf.fillAllWith(0);
         _nextExpectedIndex.clear();   // a new provider starts counting from 0 again
         _samplesRingBuf.setSampleRate(0.0);   // unknown again until the new source sends its first block
+        _chain.reset();   // a new source: stages must not carry the old signal's memory
 });
 }
 
@@ -62,19 +63,24 @@ void Backend::setMaxVoltage(const std::vector<double>& voltageSamples) {
     }
 }
 
-void Backend::checkContinuity(const SampleBlock& block) {
+
+bool Backend::checkContinuity(const SampleBlock &block) {
+    bool contiguous = true;
     const auto it = _nextExpectedIndex.find(block.channel);
     if (it != _nextExpectedIndex.end()) {
         const uint64_t expected = it->second;
         if (block.startIndex > expected) {
+            contiguous = false;
             qWarning() << "Lost" << (block.startIndex - expected)
                        << "samples on channel" << block.channel;
         } else if (block.startIndex < expected) {
+            contiguous = false;
             qWarning() << "Stream went backwards on channel" << block.channel
                        << "(expected" << expected << "got" << block.startIndex << ")";
         }
     }
     _nextExpectedIndex[block.channel] = block.endIndex();
+    return contiguous;
 }
 
 bool Backend::get_run() const {
@@ -89,12 +95,18 @@ void Backend::dataAvailable(SampleBlockPtr block) {
         qWarning() << "Dropped an invalid SampleBlock";
         return;
     }
-    checkContinuity(*block);
-    // Rate first, samples second: a reader never sees new samples with an old rate.
-    _samplesRingBuf.setSampleRate(block->sampleRate);
-    updateTimeDivLimits(block->sampleRate);
-    _samplesRingBuf.pushBlock(block->samples.data(), block->samples.size());
-    setMaxVoltage(block->samples);
+    // Continuity is a property of the SOURCE, so we check the raw block, and we make
+    // the stages forget their memory if the stream was interrupted.
+    if (!checkContinuity(*block)) _chain.reset();
+
+    const SampleBlockPtr processed = _chain.process(block);
+    if (!processed || processed->samples.empty()) return;   // a stage needs more input first
+
+    // From here on, only the processed block counts (a stage may change the rate).
+    _samplesRingBuf.setSampleRate(processed->sampleRate);
+    updateTimeDivLimits(processed->sampleRate);
+    _samplesRingBuf.pushBlock(processed->samples.data(), processed->samples.size());
+    setMaxVoltage(processed->samples);
 }
 
 void Backend::onTimeOut() {
