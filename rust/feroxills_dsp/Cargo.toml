@@ -1,0 +1,11 @@
+[package]
+name = "feroxills_dsp"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+# A static library: the application stays a single self-contained binary.
+crate-type = ["staticlib", "rlib"]
+
+[profile.release]
+opt-level = 3

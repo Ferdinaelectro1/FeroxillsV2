@@ -55,6 +55,7 @@ qt_add_executable(appFeroxills
         src/core/processing/ProcessingChain.h
         src/core/processing/MovingAverageStage.h
         src/core/processing/DecimateStage.h
+        src/core/processing/RustStage.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -111,6 +112,53 @@ install(TARGETS appFeroxills
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# If cargo is found, activate the cargo building.
+find_program(CARGO_EXECUTABLE cargo)
+if(CARGO_EXECUTABLE)
+    set(_fx_rust_default ON)
+else()
+    set(_fx_rust_default OFF)
+endif()
+option(FEROXILLS_WITH_RUST "Build the Rust DSP library and its C++ bindings" ${_fx_rust_default})
+
+if(FEROXILLS_WITH_RUST)
+    if(NOT CARGO_EXECUTABLE)
+        message(FATAL_ERROR "FEROXILLS_WITH_RUST is ON but cargo was not found")
+    endif()
+    set(FX_RUST_DIR ${CMAKE_SOURCE_DIR}/rust/feroxills_dsp)
+    set(FX_RUST_TARGET_DIR ${CMAKE_BINARY_DIR}/rust)
+    set(FX_RUST_LIB ${FX_RUST_TARGET_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}feroxills_dsp${CMAKE_STATIC_LIBRARY_SUFFIX})
+
+    file(GLOB_RECURSE FX_RUST_SOURCES CONFIGURE_DEPENDS ${FX_RUST_DIR}/src/*.rs)
+    add_custom_command(
+            OUTPUT ${FX_RUST_LIB}
+            COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${FX_RUST_TARGET_DIR}
+            ${CARGO_EXECUTABLE} build --release --manifest-path ${FX_RUST_DIR}/Cargo.toml
+            DEPENDS ${FX_RUST_DIR}/Cargo.toml ${FX_RUST_SOURCES}
+            COMMENT "Building the Rust DSP library"
+            VERBATIM)
+    add_custom_target(feroxills_dsp_build DEPENDS ${FX_RUST_LIB})
+
+    add_library(feroxills_dsp STATIC IMPORTED GLOBAL)
+    set_target_properties(feroxills_dsp PROPERTIES
+            IMPORTED_LOCATION ${FX_RUST_LIB}
+            INTERFACE_INCLUDE_DIRECTORIES ${FX_RUST_DIR}/include)
+    add_dependencies(feroxills_dsp feroxills_dsp_build)
+
+    # System libraries the Rust standard library needs (output of
+    # `cargo rustc --release -- --print native-static-libs`). Linux values; adapt per platform.
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(feroxills_dsp INTERFACE gcc_s util rt pthread m dl c)
+    elseif(APPLE)
+        target_link_libraries(feroxills_dsp INTERFACE System)
+    endif()
+
+    qt_add_executable(RustMovingAverageStageTest test/core/RustMovingAverageStageTest.cpp)
+    target_include_directories(RustMovingAverageStageTest PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(RustMovingAverageStageTest PRIVATE Qt6::Test Qt6::Core feroxills_dsp)
+    add_test(NAME RustMovingAverageStageTest COMMAND RustMovingAverageStageTest)
+endif()
 
 add_test(NAME FeroxillsTests COMMAND FeroxillsTests)
 
