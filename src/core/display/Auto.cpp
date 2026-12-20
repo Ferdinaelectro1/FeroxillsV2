@@ -61,7 +61,10 @@ std::optional<ScaleSuggestion> AutoMode::processDisplaySamples(
 
     QVector<double> fullWindow;
     if (!ringBuf->tryGetWindowSinceTrigger(_pushCountAtTrigger, window_size, fullWindow)) {
-        return std::nullopt;   // not enough data yet; keeping the previous display
+        // The samples since the trigger are no longer all stored (buffer cleared or
+        // overwritten): start looking for a new trigger.
+        _holdoffActive = true;
+        return std::nullopt;
     }
     _holdoffActive = true;
     for (size_t i = 0; i < window_size; i++) {

@@ -74,6 +74,24 @@ private slots:
         const AutoMode mode;
         QCOMPARE(mode.viewStart(441, 7000), size_t(0));
     }
+
+    void recoversAfterTheBufferWasCleared() {
+        constexpr size_t windowSize = 500;
+        Buffer buf;
+        buf.setSampleRate(10000.0);
+        pushSine(buf, 5000, 80);
+        std::vector<double> window(windowSize, 0.0);
+        AutoMode mode;
+
+        (void) mode.processDisplaySamples(&buf, window.data(), windowSize);   // locks onto a trigger
+        buf.clear();                                                          // e.g. the provider changed
+        pushSine(buf, 5000, 80);
+
+        // The old trigger position points at samples that no longer exist: no crash, no garbage.
+        QVERIFY(!mode.processDisplaySamples(&buf, window.data(), windowSize).has_value());   // notices
+        QVERIFY(!mode.processDisplaySamples(&buf, window.data(), windowSize).has_value());   // new trigger
+        QVERIFY(mode.processDisplaySamples(&buf, window.data(), windowSize).has_value());    // suggestion
+    }
 };
 
 QTEST_MAIN(AutoModeTest)

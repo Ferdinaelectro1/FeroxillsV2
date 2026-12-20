@@ -40,7 +40,8 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         // Reset the display buffer on provider switch, otherwise the
         // previous provider's last frame stays frozen on screen until
         // the new provider emits its first samples.
-        _samplesRingBuf.fillAllWith(0);
+        _samplesRingBuf.clear();
+        _displaySamples.fill(0.0);   // blank screen until the new source sends enough samples
         _nextExpectedIndex.clear();   // a new provider starts counting from 0 again
         _samplesRingBuf.setSampleRate(0.0);   // unknown again until the new source sends its first block
         _chain.reset();   // a new source: stages must not carry the old signal's memory

@@ -11,16 +11,11 @@ class FRingBuf {
 public:
     FRingBuf();
     [[nodiscard]] unsigned long size() const;
-    [[nodiscard]] size_t freeSpace() const { return capacity - m_size; }
     void push(T newValue);
     void pushBlock(const T* data, size_t n);   // one lock for the whole block
     //T read();
-    void advanceRead(size_t n); // advance the window by the specified step
-    void getWindow(T* out,size_t windowSize);
     [[nodiscard]] QVector<T> getRecentWindows(size_t win_size) const;
-    void getWindowFromIndex(unsigned long index, T* out,size_t windowSize);
     void clear();
-    void fillAllWith(T value = 0);
     [[nodiscard]] uint64_t totalPushed() const; ///< returns total number of elements pushed since app start
     void setSampleRate(double hz);
     [[nodiscard]] double sampleRate() const;   // 0.0 until a source has spoken
@@ -28,10 +23,17 @@ public:
     // both read atomically under the same lock — guarantees they're consistent.
     QVector<T> getRecentWindowsWithCount(size_t n, uint64_t &outTotalPushed) const;
     bool tryGetWindowSinceTrigger(uint64_t pushCountAtTrigger, size_t window_size, QVector<T> &outWindow) const;
+    /// Sequence number of the oldest stored sample. Sequence numbers count every sample ever
+    /// pushed (0, 1, 2...) and never go back, not even after clear().
+    [[nodiscard]] uint64_t beginSeq() const;
+    /// Sequence number one past the newest stored sample (equal to totalPushed()).
+    [[nodiscard]] uint64_t endSeq() const;
+    /// Copies samples [fromSeq, fromSeq + n) into `out` if ALL of them are still stored.
+    /// Otherwise returns false and leaves `out` untouched. Never modifies the buffer.
+    bool tryRead(uint64_t fromSeq, size_t n, QVector<T> &out) const;
 
 private:
     T m_data[capacity] = {0};
-    unsigned long m_read_index;
     unsigned long m_write_index;
     unsigned long m_size;
     mutable QMutex m_mutex;
@@ -44,12 +46,12 @@ private:
 template<typename T, size_t capacity>
 FRingBuf<T,capacity>::FRingBuf(){
     m_write_index = 0;
-    m_read_index = 0;
     m_size = 0;
 }
 
 template<typename T, size_t capacity>
 unsigned long FRingBuf<T,capacity>::size() const {
+    QMutexLocker locker(&m_mutex);
     return m_size;
 }
 
@@ -66,37 +68,9 @@ void FRingBuf<T,capacity>::push(T newValue) {
 }
 
 template<typename T, size_t capacity>
-void FRingBuf<T,capacity>::getWindow(T* out,size_t windowSize) {
-    if (windowSize > m_size)
-        windowSize = m_size;
-    // start from the current read index to perform the read
-    size_t idx = m_read_index;
-    for (size_t i = 0; i < windowSize; ++i) {
-        out[i] = m_data[idx];
-        idx = (idx + 1) % capacity;
-    }
-}
-
-template<typename T, size_t capacity>
-void FRingBuf<T,capacity>::advanceRead(size_t n) {
-    if (n > m_size)
-        n = m_size;
-    m_read_index = (m_read_index + n) % capacity;
-    m_size -= n;
-}
-
-template<typename T, size_t capacity>
 void FRingBuf<T,capacity>::clear() {
-    m_read_index = 0;
-    m_write_index = 0;
-    m_size = 0;
-}
-
-template<typename T, size_t capacity>
-void FRingBuf<T,capacity>::fillAllWith(const T value) {
-    std::fill(std::begin(m_data), std::end(m_data), value);
-    m_read_index = 0;
-    m_write_index = 0;
+    QMutexLocker locker(&m_mutex);
+    m_size = 0;   // forget the samples; the sequence numbers keep counting
 }
 
 /**
@@ -137,17 +111,6 @@ QVector<T> FRingBuf<T,capacity>::getRecentWindows_locked(size_t win_size) const 
     return  out;
 }
 
-// To be hardened later
-template<typename T, size_t capacity>
-void FRingBuf<T,capacity>::getWindowFromIndex(const unsigned long index, T* out,const size_t windowSize) {
-    // requested size is too large
-    assert(out != nullptr);
-    assert(index + windowSize <= capacity);
-    for (unsigned long i = 0; i < windowSize; ++i) {
-        out[i] = m_data[i + index];
-    }
-}
-
 template<typename T, size_t capacity>
 uint64_t FRingBuf<T,capacity>::totalPushed() const {
     return m_number_of_data_all_pushed;
@@ -165,9 +128,11 @@ bool FRingBuf<T,capacity>::tryGetWindowSinceTrigger(const uint64_t pushCountAtTr
     QMutexLocker locker(&m_mutex);
     const uint64_t total = m_number_of_data_all_pushed;
     const uint64_t available = total - pushCountAtTrigger+1;
-    //qDebug() << "available" << available;
     if (available < window_size) {
-        return false; // Not enough data; everything is read within the SAME lock, so it is reliable.
+        return false;
+    }
+    if (available > m_size) {
+        return false;   // part of that range was overwritten or cleared
     }
     const QVector<T> recent = getRecentWindows_locked(available); // "available" (fixed), consistent with "total"
     outWindow = recent.mid(0, window_size);
@@ -205,4 +170,27 @@ template<typename T, size_t capacity>
 double FRingBuf<T,capacity>::sampleRate() const {
     QMutexLocker locker(&m_mutex);
     return m_sample_rate;
+}
+
+template<typename T, size_t capacity>
+uint64_t FRingBuf<T,capacity>::beginSeq() const {
+    QMutexLocker locker(&m_mutex);
+    return m_number_of_data_all_pushed - m_size;
+}
+
+template<typename T, size_t capacity>
+uint64_t FRingBuf<T,capacity>::endSeq() const {
+    QMutexLocker locker(&m_mutex);
+    return m_number_of_data_all_pushed;
+}
+
+template<typename T, size_t capacity>
+bool FRingBuf<T,capacity>::tryRead(const uint64_t fromSeq, const size_t n, QVector<T> &out) const {
+    QMutexLocker locker(&m_mutex);
+    const uint64_t end = m_number_of_data_all_pushed;
+    const uint64_t begin = end - m_size;
+    if (fromSeq < begin || fromSeq > end || n > end - fromSeq) return false;
+    // Everything from fromSeq up to the newest sample, then keep the first n.
+    out = getRecentWindows_locked(end - fromSeq).mid(0, static_cast<qsizetype>(n));
+    return true;
 }

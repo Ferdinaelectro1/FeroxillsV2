@@ -42,6 +42,54 @@ private slots:
         buf.setSampleRate(960.0);
         QCOMPARE(buf.sampleRate(), 960.0);
     }
+
+    void tryReadReturnsExactlyTheRequestedRange() {
+        FRingBuf<double, 8> buf;
+        for (int i = 0; i < 12; ++i) buf.push(i);   // stores 4..11, the first four were overwritten
+        QCOMPARE(buf.beginSeq(), uint64_t(4));
+        QCOMPARE(buf.endSeq(), uint64_t(12));
+
+        QVector<double> out;
+        QVERIFY(buf.tryRead(6, 3, out));
+        QVERIFY(out == (QVector<double>{6, 7, 8}));
+        QVERIFY(buf.tryRead(4, 8, out));            // the whole content
+        QCOMPARE(out.size(), qsizetype(8));
+        QCOMPARE(out.first(), 4.0);
+        QCOMPARE(out.last(), 11.0);
+
+        out = QVector<double>{-1};
+        QVERIFY(!buf.tryRead(3, 1, out));           // overwritten
+        QVERIFY(!buf.tryRead(10, 3, out));          // goes past the newest sample
+        QVERIFY(!buf.tryRead(13, 0, out));          // starts after the end
+        QVERIFY(out == (QVector<double>{-1}));      // untouched on failure
+        QVERIFY(buf.tryRead(12, 0, out));           // an empty range at the end is fine
+        QVERIFY(out.isEmpty());
+    }
+
+    void clearForgetsTheSamplesButKeepsCounting() {
+        FRingBuf<double, 8> buf;
+        for (int i = 0; i < 5; ++i) buf.push(i);
+        buf.clear();
+        QCOMPARE(buf.size(), 0UL);
+        QCOMPARE(buf.beginSeq(), uint64_t(5));
+        QCOMPARE(buf.endSeq(), uint64_t(5));
+
+        QVector<double> out;
+        QVERIFY(!buf.tryRead(0, 1, out));
+        buf.push(7.0);
+        buf.push(8.0);
+        QVERIFY(buf.tryRead(5, 2, out));
+        QVERIFY(out == (QVector<double>{7, 8}));
+    }
+
+    void tryGetWindowSinceTriggerFailsWhenTheDataIsGone() {
+        FRingBuf<double, 8> buf;
+        for (int i = 0; i < 20; ++i) buf.push(i);
+        QVector<double> out;
+        QVERIFY(!buf.tryGetWindowSinceTrigger(5, 3, out));    // 16 samples needed, 8 stored
+        QVERIFY(buf.tryGetWindowSinceTrigger(15, 3, out));    // starts at sample 14, still stored
+        QVERIFY(out == (QVector<double>{14, 15, 16}));
+    }
 };
 
 QTEST_MAIN(FBufferTest)

@@ -228,3 +228,10 @@ qt_add_executable(DecimateStageTest test/core/DecimateStageTest.cpp)
 target_include_directories(DecimateStageTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(DecimateStageTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME DecimateStageTest COMMAND DecimateStageTest)
+
+qt_add_executable(ContinuModeTest
+        test/core/ContinuModeTest.cpp
+        src/core/display/Continu.cpp)
+target_include_directories(ContinuModeTest PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(ContinuModeTest PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME ContinuModeTest COMMAND ContinuModeTest)
