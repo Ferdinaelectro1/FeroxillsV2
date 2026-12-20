@@ -5,24 +5,19 @@
 #include "Continu.h"
 #include <algorithm>
 
+size_t ContinuMode::viewStart(const size_t screenSamples, const size_t windowSize) const {
+    // The newest sample sits at window[windowSize - 1]: put it on the right edge of the screen.
+    return windowSize > screenSamples ? windowSize - screenSamples : 0;
+}
+
 std::optional<ScaleSuggestion> ContinuMode::processDisplaySamples(
         FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
         double *window, const size_t window_size) {
-    const uint64_t begin = ringBuf->beginSeq();
-    const uint64_t end = ringBuf->endSeq();
-
-    // First call, or the samples under the cursor were overwritten (the source is faster
-    // than the scrolling): restart from the oldest sample still stored.
-    if (_cursor < begin || _cursor > end) _cursor = begin;
-    _cursor = std::min(_cursor + kScrollStep, end);
-
-    const size_t available = static_cast<size_t>(std::min<uint64_t>(end - _cursor, window_size));
-    QVector<double> samples;
-    if (!ringBuf->tryRead(_cursor, available, samples)) {
-        std::fill_n(window, window_size, 0.0);   // defensive: the buffer changed under our feet
-        return std::nullopt;
-    }
-    std::copy(samples.begin(), samples.end(), window);
-    std::fill(window + available, window + window_size, 0.0);   // no data yet: blank, not stale
+    // The most recent samples, right-aligned: the newest one is window[window_size - 1].
+    const QVector<double> recent = ringBuf->getRecentWindows(window_size);
+    const size_t count = static_cast<size_t>(recent.size());   // never more than window_size
+    const size_t padding = window_size - count;
+    std::fill_n(window, padding, 0.0);   // nothing there yet: blank, and the trace enters from the right
+    std::copy(recent.begin(), recent.end(), window + padding);
     return std::nullopt;
 }

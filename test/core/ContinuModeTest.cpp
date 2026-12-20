@@ -9,11 +9,11 @@
 namespace {
 using Buffer = FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE>;
 
-// Pushes `count` samples whose value is their own sequence number.
+// Pushes `count` samples; the n-th sample ever pushed has the value n (the first one is 1).
 void pushRamp(Buffer &buf, const size_t count) {
     std::vector<double> v(count);
     const uint64_t first = buf.endSeq();
-    for (size_t i = 0; i < count; ++i) v[i] = static_cast<double>(first + i);
+    for (size_t i = 0; i < count; ++i) v[i] = static_cast<double>(first + i + 1);
     buf.pushBlock(v.data(), v.size());
 }
 }
@@ -21,21 +21,37 @@ void pushRamp(Buffer &buf, const size_t count) {
 class ContinuModeTest final : public QObject {
     Q_OBJECT
 private slots:
-    void scrollsByFiveSamplesPerCall() {
+    void showsTheMostRecentSamplesWithTheNewestOnTheRight() {
+        Buffer buf;
+        pushRamp(buf, 1000);
+        std::vector<double> window(100, -1.0);
+        const ContinuMode constMode;
+        ContinuMode mode;
+
+        (void) mode.processDisplaySamples(&buf, window.data(), window.size());
+
+        QCOMPARE(window[99], 1000.0);   // newest
+        QCOMPARE(window[0], 901.0);     // 100 samples back
+        // A screen of 30 samples starts at 70: it ends on the newest sample.
+        QCOMPARE(constMode.viewStart(30, 100), size_t(70));
+        QCOMPARE(window[constMode.viewStart(30, 100)], 971.0);
+    }
+
+    void scrollsAtTheSpeedOfTheSource() {
         Buffer buf;
         pushRamp(buf, 1000);
         std::vector<double> window(100, -1.0);
         ContinuMode mode;
-
         (void) mode.processDisplaySamples(&buf, window.data(), window.size());
-        QCOMPARE(window[0], 5.0);
-        QCOMPARE(window[99], 104.0);
 
+        pushRamp(buf, 10);   // 10 new samples arrive
         (void) mode.processDisplaySamples(&buf, window.data(), window.size());
-        QCOMPARE(window[0], 10.0);
+
+        QCOMPARE(window[99], 1010.0);   // the picture moved by exactly 10 samples
+        QCOMPARE(window[0], 911.0);
     }
 
-    void padsWithZerosWhenThereIsNotEnoughData() {
+    void fillsFromTheRightWhenThereIsNotEnoughData() {
         Buffer buf;
         pushRamp(buf, 30);
         std::vector<double> window(100, -1.0);
@@ -43,24 +59,17 @@ private slots:
 
         (void) mode.processDisplaySamples(&buf, window.data(), window.size());
 
-        QCOMPARE(window[0], 5.0);
-        QCOMPARE(window[24], 29.0);    // 25 samples available: 5..29
-        QCOMPARE(window[25], 0.0);     // blank, not the -1 we pre-filled
-        QCOMPARE(window[99], 0.0);
+        QCOMPARE(window[99], 30.0);   // newest on the right
+        QCOMPARE(window[70], 1.0);    // oldest of the 30 samples
+        QCOMPARE(window[69], 0.0);    // blank, not the -1 we pre-filled
+        QCOMPARE(window[0], 0.0);
     }
 
-    void restartsFromTheOldestStoredSampleWhenItFellBehind() {
-        Buffer buf;
-        pushRamp(buf, 30000);          // capacity is 20000: samples 10000.. are stored
-        std::vector<double> window(100, -1.0);
-        ContinuMode mode;
-
-        (void) mode.processDisplaySamples(&buf, window.data(), window.size());
-        QCOMPARE(window[0], 10005.0);  // oldest stored (10000) plus one scroll step
-
-        pushRamp(buf, 20000);          // the samples under the cursor are overwritten
-        (void) mode.processDisplaySamples(&buf, window.data(), window.size());
-        QCOMPARE(window[0], 30005.0);  // oldest stored is now 30000
+    void viewStartNeverUnderflows() {
+        const ContinuMode mode;
+        QCOMPARE(mode.viewStart(441, 7000), size_t(6559));
+        QCOMPARE(mode.viewStart(7000, 7000), size_t(0));
+        QCOMPARE(mode.viewStart(9000, 7000), size_t(0));   // screen wider than the window
     }
 
     void readingNeverChangesWhatOtherReadersSee() {
@@ -71,8 +80,8 @@ private slots:
 
         for (int i = 0; i < 10; ++i) (void) mode.processDisplaySamples(&buf, window.data(), window.size());
 
-        QCOMPARE(buf.size(), 1000UL);   // before, each call shrank it
-        QVERIFY(buf.getRecentWindows(3) == (QVector<double>{997, 998, 999}));
+        QCOMPARE(buf.size(), 1000UL);
+        QVERIFY(buf.getRecentWindows(3) == (QVector<double>{998, 999, 1000}));
     }
 
     void screenGoesBlankWhenTheBufferIsCleared() {
