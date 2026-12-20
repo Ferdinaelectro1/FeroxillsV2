@@ -22,6 +22,8 @@ void SoftwareProvider::doStartAcquisition(const ProviderSettings *settings)
     }
     m_settings =  std::unique_ptr<const SoftwareProviderSettings>(dynamic_cast<const SoftwareProviderSettings *>(softSettings->clone()));
     m_timer->setInterval(softSettings->get_interval_ms());
+    m_clock.start();
+    m_indexAtStart = m_nextIndex;   // indices keep counting across a stop/start
     m_timer->start();
 }
 
@@ -45,15 +47,21 @@ void SoftwareProvider::doModifyAcquisitionSettings(const ProviderSettings *setti
 
 void SoftwareProvider::send_Samples()
 {
+    // Real time: how many samples should exist by now, minus those already produced.
+    const double elapsedSeconds = static_cast<double>(m_clock.nsecsElapsed()) * 1e-9;
+    const uint64_t target = m_indexAtStart + static_cast<uint64_t>(elapsedSeconds * kSampleRate);
+    if (target <= m_nextIndex) return;               // nothing is due yet
+    const uint64_t count = target - m_nextIndex;
+
     auto block = std::make_shared<SampleBlock>();
     block->channel    = 0;
     block->sampleRate = kSampleRate;
     block->startIndex = m_nextIndex;
-    block->samples.reserve(kSamplesPerBlock);
+    block->samples.reserve(count);
 
     constexpr double dt = 1.0 / kSampleRate;
 
-    for (int i = 0; i < kSamplesPerBlock; ++i) {
+    for (uint64_t i = 0; i < count; ++i) {
         const double t = m_nextIndex * dt;
 
         double value = 0.0;

@@ -12,6 +12,7 @@
 #include "ISampleProvider.h"
 #include "ProviderSettings.h"
 #include "src/core/SignalType.h"
+#include <QElapsedTimer>
 
 class SoftwareProvider;
 
@@ -90,7 +91,8 @@ private slots:
 
 private:
     static constexpr double kSampleRate      = 44100.0; // Hz
-    static constexpr int    kSamplesPerBlock = 512;
+    QElapsedTimer m_clock;          // real time since the acquisition started
+    uint64_t m_indexAtStart = 0;    // m_nextIndex when the clock was started
     uint64_t m_nextIndex = 0;   // absolute index of the next sample to generate
     QTimer* m_timer;
     std::unique_ptr<const SoftwareProviderSettings> m_settings;
