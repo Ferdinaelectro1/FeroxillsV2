@@ -76,6 +76,10 @@ public:
         return _current_mode ? _current_mode->viewStart(screenSamples, windowSize) : 0;
     }
 
+    /// Drops the state of the current mode (e.g. positions remembered in a buffer that is
+    /// no longer shown), without announcing anything to the UI.
+    void resetMode() { _current_mode = makeMode(_currentModeId); }
+
 signals:
     void triggerModeActivated();
 

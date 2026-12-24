@@ -20,7 +20,7 @@ static void printSamplesParameter(const SamplesParameter& param) {
     qDebug() << "**Frequency = "<<1/(param.periodSamples * ech_freq);
 }
 
-Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_context(this, DisplayModeEnum::CONTINU) {
+Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_context(this, DisplayModeEnum::CONTINU),_hub(&Backend::setupStages) {
     qDebug() << "App launch";
     auto s = SoftwareProviderSettings();
     s.set_interval_ms(10);
@@ -41,12 +41,10 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         // previous provider's last frame stays frozen on screen until
         // the new provider emits its first samples.
         _displaySamples.fill(0.0);   // blank screen until the new source sends enough samples
-        _chain.reset();   // a new source: stages must not carry the old signal's memory
-        _channelBuffer.clear();      // content, sample rate and continuity expectations
-        _rawContinuity.reset();
-        _displaySamples.fill(0.0);   // (already there) blank screen until the new source sends enough
-        _chain.reset();              // (already there)
+        _hub.resetAll();             // every channel: content, rate, continuity, stage memory
 });
+    QTimer::singleShot(5000, this, [this] { setDisplayedChannel(1); });
+    QTimer::singleShot(10000, this, [this] { setDisplayedChannel(0); });
 }
 
 double Backend::getMaxVoltage() const {
@@ -74,35 +72,29 @@ void Backend::setRun(const bool run) {
 }
 
 void Backend::dataAvailable(SampleBlockPtr block) {
-    if (!block || !block->isValid()) {
+    const auto result = _hub.push(block);
+    if (result.rejected) {
         qWarning() << "Dropped an invalid SampleBlock";
         return;
     }
 
-    // Continuity of the RAW stream: if samples were lost, the stages must forget their memory.
-    const auto raw = _rawContinuity.observe(*block);
-    if (raw.status != ContinuityTracker::Status::First &&
-        raw.status != ContinuityTracker::Status::Contiguous) {
+    using Status = ContinuityTracker::Status;
+    if (result.raw.status != Status::First && result.raw.status != Status::Contiguous) {
         qWarning() << "Source discontinuity on channel" << block->channel
-                   << ContinuityTracker::name(raw.status) << "lost" << raw.lost;
-        _chain.reset();
-        }
+                   << ContinuityTracker::name(result.raw.status) << "lost" << result.raw.lost;
+    }
+    if (!result.processed) return;   // a stage needs more input first
+    if (result.buffer.outcome != ChannelBuffer::Outcome::Appended) {
+        qDebug() << "Buffer of channel" << block->channel << "restarted after a discontinuity";
+    }
 
-    const SampleBlockPtr processed = _chain.process(block);
-    if (!processed || processed->samples.empty()) return;   // a stage needs more input first
-
-    // The channel buffer keeps its content contiguous (see ChannelBuffer).
-    const auto result = _channelBuffer.append(*processed);
-    if (result.outcome == ChannelBuffer::Outcome::Rejected) return;
-    if (result.outcome == ChannelBuffer::Outcome::RestartedNewFormat) {
+    // Only the displayed channel drives the display and the settings that depend on it.
+    if (block->channel != _displayedChannel) return;
+    if (result.buffer.outcome == ChannelBuffer::Outcome::RestartedNewFormat) {
         _displaySamples.fill(0.0);   // the old picture used another time base
     }
-    if (result.outcome != ChannelBuffer::Outcome::Appended) {
-        qDebug() << "Display buffer restarted after a discontinuity of the stream";
-    }
-
-    updateTimeDivLimits(processed->sampleRate);
-    setMaxVoltage(processed->samples);
+    updateTimeDivLimits(result.processed->sampleRate);
+    setMaxVoltage(result.processed->samples);
 }
 
 void Backend::onTimeOut() {
@@ -111,7 +103,7 @@ void Backend::onTimeOut() {
     if (_run) {
         count++;
         if (!analyse && count > 200) {
-            const QVector<double> analyseVec = _channelBuffer.ring().getRecentWindows(512);
+            const QVector<double> analyseVec = displayedRing().getRecentWindows(512);
             const SamplesParameter param = _analyser.getSamplesParameter(analyseVec);
             if (param.isPeriodic)
               printSamplesParameter(param);
@@ -122,12 +114,12 @@ void Backend::onTimeOut() {
         // Send the data to the display-processing system to decide how to render it
         // using the circular buffer
         applyScaleSuggestion(_display_context.processDisplaySamples(
-            &_channelBuffer.ring(), _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
+            &displayedRing(), _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
 
         // Read the time/div AFTER the suggestion was applied: Auto may have changed it.
         // While the sample rate is unknown, this yields 0 and the view skips the frame.
         const size_t screenSamples = Feroxills::TimeBase::samplesPerScreen(
-            FSettings::instance()->getTimeDiv(), _channelBuffer.ring().sampleRate());
+            FSettings::instance()->getTimeDiv(), displayedRing().sampleRate());
         const size_t viewStart = _display_context.viewStart(screenSamples, Feroxills::Constants::MAX_WINDOWS_SIZE);
 
         emit displaySamplesReady(_displaySamples,
@@ -153,4 +145,24 @@ void Backend::applyScaleSuggestion(const std::optional<ScaleSuggestion>& suggest
     auto *settings = FSettings::instance();
     if (suggestion->timeDiv) settings->setTimeDiv(*suggestion->timeDiv);   // clamped by FSettings
     if (suggestion->voltDiv) settings->setCh1VoltDiv(*suggestion->voltDiv);
+}
+
+void Backend::setupStages(ProcessingChain &chain, const uint32_t channel) {
+    Q_UNUSED(chain);
+    Q_UNUSED(channel);
+    // The processing stages of every channel are configured here (none yet).
+}
+
+ChannelBuffer::Ring &Backend::displayedRing() {
+    return _hub.pipeline(_displayedChannel).buffer().ring();   // created on first use, never null
+}
+
+void Backend::setDisplayedChannel(const int channel) {
+    if (channel < 0 || static_cast<uint32_t>(channel) == _displayedChannel) return;
+    _displayedChannel = static_cast<uint32_t>(channel);
+    _displaySamples.fill(0.0);            // the old picture belongs to another channel
+    _display_context.resetMode();         // the modes remember positions in the previous buffer
+    const double rate = displayedRing().sampleRate();
+    if (rate > 0.0) updateTimeDivLimits(rate);
+    emit displayedChannelChanged();
 }
