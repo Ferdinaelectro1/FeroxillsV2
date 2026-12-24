@@ -56,6 +56,8 @@ qt_add_executable(appFeroxills
         src/core/processing/MovingAverageStage.h
         src/core/processing/DecimateStage.h
         src/core/processing/RustStage.h
+        src/core/ContinuityTracker.h
+        src/core/ChannelBuffer.h
 )
 
 qt_add_qml_module(appFeroxills
@@ -235,3 +237,10 @@ qt_add_executable(ContinuModeTest
 target_include_directories(ContinuModeTest PRIVATE ${CMAKE_SOURCE_DIR})
 target_link_libraries(ContinuModeTest PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME ContinuModeTest COMMAND ContinuModeTest)
+
+foreach(t ContinuityTrackerTest ChannelBufferTest)
+    qt_add_executable(${t} test/core/${t}.cpp)
+    target_include_directories(${t} PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(${t} PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME ${t} COMMAND ${t})
+endforeach()

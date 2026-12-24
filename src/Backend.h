@@ -13,6 +13,8 @@
 #include "core/FConstantes.h"
 #include  "io/ProviderSourceController.h"
 #include "core/processing/ProcessingChain.h"
+#include "core/ChannelBuffer.h"
+#include "core/ContinuityTracker.h"
 
 class Backend final : public QObject
 {
@@ -40,16 +42,15 @@ public:
 private:
     ProviderSourceController *_source_controller;
     QVector<double> _samples;
-    FRingBuf<double,Feroxills::Constants::RING_BUFFER_SIZE> _samplesRingBuf;
+    ChannelBuffer _channelBuffer;
     QVector<double> _displaySamples;
     double _maxVoltage;
     QTimer *_timer;
     DisplayContext _display_context;
     bool _run = true;
     SamplesAnalyser _analyser;
-    bool checkContinuity(const SampleBlock& block);
     // Next startIndex we expect, per channel. Used to detect lost samples.
-    std::unordered_map<uint32_t, uint64_t> _nextExpectedIndex;
+    ContinuityTracker _rawContinuity;
 
     void updateTimeDivLimits(double sampleRate);
     double _limitsSampleRate = 0.0;   // rate the time/div limits were last computed for
