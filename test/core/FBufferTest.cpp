@@ -81,15 +81,6 @@ private slots:
         QVERIFY(buf.tryRead(5, 2, out));
         QVERIFY(out == (QVector<double>{7, 8}));
     }
-
-    void tryGetWindowSinceTriggerFailsWhenTheDataIsGone() {
-        FRingBuf<double, 8> buf;
-        for (int i = 0; i < 20; ++i) buf.push(i);
-        QVector<double> out;
-        QVERIFY(!buf.tryGetWindowSinceTrigger(5, 3, out));    // 16 samples needed, 8 stored
-        QVERIFY(buf.tryGetWindowSinceTrigger(15, 3, out));    // starts at sample 14, still stored
-        QVERIFY(out == (QVector<double>{14, 15, 16}));
-    }
 };
 
 QTEST_MAIN(FBufferTest)

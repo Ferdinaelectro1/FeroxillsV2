@@ -24,49 +24,53 @@ std::optional<ScaleSuggestion> AutoMode::computeAutoScale(const QVector<double>&
 std::optional<ScaleSuggestion> AutoMode::processDisplaySamples(
         FRingBuf<double, Feroxills::Constants::RING_BUFFER_SIZE> *ringBuf,
         double *window, const size_t window_size) {
-    if (ringBuf->size() < 2000 + window_size) return std::nullopt;
-    constexpr qsizetype size_of_researchBuffer_in_recent_window = 2000;
+    constexpr size_t kSearchSize = 2000;   // how many recent samples are scanned for a rising edge
+    if (ringBuf->size() < kSearchSize + window_size) return std::nullopt;
 
     if (_holdoffActive) {
-        // "search" state: looking for a new trigger
-        uint64_t pushCountAtSnapshot = 0;
-        const QVector<double> snapshot = ringBuf->getRecentWindowsWithCount(2000 + window_size, pushCountAtSnapshot);
+        // "search" state: look for a new trigger among the most recent samples.
+        const size_t snapshotSize = kSearchSize + window_size;
+        const uint64_t snapshotStart = ringBuf->endSeq() - snapshotSize;
+        QVector<double> snapshot;
+        if (!ringBuf->tryRead(snapshotStart, snapshotSize, snapshot)) return std::nullopt;
+
         const auto [min, max] = SamplesAnalyser::getMinMaxVoltage(snapshot);
         const auto trigger = (min + max) / 2;
-        const QVector<double> researchBuffer = snapshot.mid((snapshot.size() - 1) - size_of_researchBuffer_in_recent_window,
-                                                            size_of_researchBuffer_in_recent_window);
+        // The research region is the last kSearchSize samples of the snapshot.
+        const QVector<double> researchBuffer = snapshot.mid(static_cast<qsizetype>(window_size),
+                                                            static_cast<qsizetype>(kSearchSize));
         const auto firstRisingPos = SamplesAnalyser::getFirstRisingPos(researchBuffer, trigger);
 
         if (firstRisingPos.has_value()) {
-            const auto idx = firstRisingPos.value();
-            // account for the samples already elapsed since the trigger, within the small research window
-            _pushCountAtTrigger = pushCountAtSnapshot - (size_of_researchBuffer_in_recent_window - idx);
+            // Sequence number of the trigger sample: start of the snapshot, then the research
+            // region, then its position inside the region.
+            _triggerSeq = snapshotStart + window_size + *firstRisingPos;
             _holdoffActive = false;
             return std::nullopt;
         }
-        // no trigger found: fall back to roll mode (most recent samples, un-synchronized)
-        const auto offset = static_cast<qsizetype>(snapshot.size() - window_size);
+
+        // No trigger found: fall back to roll mode (most recent samples, un-synchronized).
         for (size_t i = 0; i < window_size; i++) {
-            window[i] = snapshot[offset + static_cast<qsizetype>(i)];
+            window[i] = snapshot[static_cast<qsizetype>(kSearchSize + i)];
         }
         return computeAutoScale(snapshot, ringBuf->sampleRate());
     }
 
-    // "filling" state: ignore any new trigger candidate, just count elapsed samples since the accepted trigger
-    const uint64_t currentTotalPushed = ringBuf->totalPushed();
-    const size_t currentCount = currentTotalPushed - _pushCountAtTrigger;
-    if (currentCount < window_size) {
-        return std::nullopt;   // caller keeps the previous stable frame
+    // "filling" state: wait until a full window exists after the accepted trigger.
+    if (_triggerSeq < ringBuf->beginSeq()) {
+        _holdoffActive = true;   // the trigger sample is gone (buffer cleared or overwritten)
+        return std::nullopt;
+    }
+    if (ringBuf->endSeq() < _triggerSeq + window_size) {
+        return std::nullopt;     // not enough samples yet; the caller keeps the previous frame
     }
 
     QVector<double> fullWindow;
-    if (!ringBuf->tryGetWindowSinceTrigger(_pushCountAtTrigger, window_size, fullWindow)) {
-        // The samples since the trigger are no longer all stored (buffer cleared or
-        // overwritten): start looking for a new trigger.
-        _holdoffActive = true;
+    if (!ringBuf->tryRead(_triggerSeq, window_size, fullWindow)) {
+        _holdoffActive = true;   // defensive: the range changed under our feet
         return std::nullopt;
     }
-    _holdoffActive = true;
+    _holdoffActive = true;       // next call searches a new trigger
     for (size_t i = 0; i < window_size; i++) {
         window[i] = fullWindow[static_cast<qsizetype>(i)];
     }

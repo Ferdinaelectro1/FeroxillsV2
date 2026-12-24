@@ -19,10 +19,6 @@ public:
     [[nodiscard]] uint64_t totalPushed() const; ///< returns total number of elements pushed since app start
     void setSampleRate(double hz);
     [[nodiscard]] double sampleRate() const;   // 0.0 until a source has spoken
-    // Returns the n most recent elements AND the total-pushed counter,
-    // both read atomically under the same lock — guarantees they're consistent.
-    QVector<T> getRecentWindowsWithCount(size_t n, uint64_t &outTotalPushed) const;
-    bool tryGetWindowSinceTrigger(uint64_t pushCountAtTrigger, size_t window_size, QVector<T> &outWindow) const;
     /// Sequence number of the oldest stored sample. Sequence numbers count every sample ever
     /// pushed (0, 1, 2...) and never go back, not even after clear().
     [[nodiscard]] uint64_t beginSeq() const;
@@ -114,29 +110,6 @@ QVector<T> FRingBuf<T,capacity>::getRecentWindows_locked(size_t win_size) const 
 template<typename T, size_t capacity>
 uint64_t FRingBuf<T,capacity>::totalPushed() const {
     return m_number_of_data_all_pushed;
-}
-
-template<typename T, size_t capacity>
-QVector<T> FRingBuf<T,capacity>::getRecentWindowsWithCount(size_t n, uint64_t &outTotalPushed) const {
-    QMutexLocker locker(&m_mutex);
-    outTotalPushed = m_number_of_data_all_pushed;
-    return getRecentWindows_locked(n);
-}
-
-template<typename T, size_t capacity>
-bool FRingBuf<T,capacity>::tryGetWindowSinceTrigger(const uint64_t pushCountAtTrigger, size_t window_size, QVector<T> &outWindow) const {
-    QMutexLocker locker(&m_mutex);
-    const uint64_t total = m_number_of_data_all_pushed;
-    const uint64_t available = total - pushCountAtTrigger+1;
-    if (available < window_size) {
-        return false;
-    }
-    if (available > m_size) {
-        return false;   // part of that range was overwritten or cleared
-    }
-    const QVector<T> recent = getRecentWindows_locked(available); // "available" (fixed), consistent with "total"
-    outWindow = recent.mid(0, window_size);
-    return true;
 }
 
 template<typename T, size_t capacity>

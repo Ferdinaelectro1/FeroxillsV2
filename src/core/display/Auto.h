@@ -19,7 +19,7 @@ private:
     bool _scaled = false;
     float _currentHorizontalScale = 0.0;
     bool _holdoffActive = true;
-    uint64_t _pushCountAtTrigger = 0;
+    uint64_t _triggerSeq = 0;   // sequence number of the trigger sample
 };
 
 
