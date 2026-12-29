@@ -67,8 +67,10 @@ void SerialProvider::doModifyAcquisitionSettings(const ProviderSettings *setting
 
 void SerialProvider::connect_acquisitionSignal() {
     if (!_serialPort) return;
-    // Frame format: [0xFF][MSB: 7 bits][LSB: 3 bits] -> 10-bit sample (0-1023)
-    // The 7/3 split (not 5/5) ensures no data byte ever equals 0xFF (the magic marker).
+    // Current protocol: one byte = one 8-bit sample, with NO framing and NO channel number.
+    // A lost or extra byte cannot be detected, and only one channel can be carried.
+    // The sample rate is provisional: 8N1 puts 10 bits on the wire per byte, so the upper
+    // bound is baudRate / 10 samples per second (the real rate is set by the firmware).
     connect(_serialPort,&QSerialPort::readyRead,this,[this]() {
         if (!_settings) {
             qWarning() << "The settings null";

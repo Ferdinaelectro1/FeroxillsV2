@@ -1,30 +1,29 @@
-Fait - Résoudre le problème de l'affichage qui saute en mode continue quand la vitesse d'arrivé des données augmente
-- Résoudre le problème du mode auto pour un signal AM
-Fait - Récupérer les valeurs dans une marge autours de la position ou le trigger a été trouvé pour afficher ça ,
-  pas juste afficher en partant de la position du trigger , mais faudrait pour voir récupérer les valeurs autour de la positio de ce trigger en mode trigger.
-- Implémenter dans l'interface qml , des endrois dans le footer ou placer les infos tels que la tension max , la fréquence , la div et autres
--  Implémenter la possibilité d'estimer le déphasage entre 2 signaux , en fesant la différrences du temps que leurs différents trigger a été trouvé (mais on ne touche pas ça encore car
-pas encore de double canal
-- Implémenter la possibilté de double canaux
-- Implémenter la possibilité de décaler de façon horizontale un signal
-- Émettre un signal qui indique quand les valeurs du signal change en mode auto , afin de redessiner rapidement le signal  depuis le simulateur de signaux
-Fait - Mettre le générateur de signaux dans un autre thread séparé du thread principale
-Fait - Supprimer le code inutile qui calcule la fréquence et la structure samplesParameter du code de l'analyser
-Fait - Implémenter correctement le comportement du mode auto , pour éviter de faire des calcules à répétition à chaque frame en mode auto , mais le faire une seul fois au clic du mode auto
-- Implémenter la génération d'un signal FM
-Fait - Démarrer la documentation
-Fait - Retourner une fenetre vide (contenant rien que des 0) quand le trigger n'a pas encore été trouvé en mode trigger.
-- PLoter tout le mode trigger dans tout l'écran
-- Les curseurs
-- Détecter automaiquement la grandeur adapté (ms , us , S dans qml et le use) (faire pour les tensions)
-- Afficher la valeur du trigger sur l'écran , aussi implémenter un curseur permettant de régler la position du trigger
-- Retourner les valeurs brutes dans les cas ou le trigger n'est pas trouvé en mode auto et triggger
-- Enlever le generateur de signal fake.
-- Exposer les sources controller au qml via le backend
-- Refaire ProviderSourceController avec une machine à états explicite (changement de source ignoré pendant un arrêt, connexions créées dans switchTo) et des tests
-- Protocole série avec trame (resynchronisation, numéro de canal) et fréquence d'échantillonnage réglable, puis plusieurs canaux sur le matériel
-- Décider où s'exécute le traitement (aujourd'hui le thread de l'interface) et alléger Backend
-- Choisir les étages (lissage, décimation) et le canal affiché depuis l'interface
-- Afficher deux traces, avec échelles par canal et choix de la source du trigger
-- FFT : un lecteur du buffer avec son propre type de sortie (un spectre)
-- Mode continu : vitesse de défilement réglable (en secondes de signal par seconde) pour les sources rapides
+Done - Fix the display jumping in continuous mode when the data arrival rate increases
+- Fix the auto mode problem with an AM signal
+Done - Fetch the values within a margin around the position where the trigger was found and display
+  them: do not only display starting from the trigger position, but get the values around that trigger position in trigger mode.
+- Add areas in the QML footer to show information such as the max voltage, the frequency, the div and so on
+- Implement estimating the phase shift between 2 signals, as the difference between the times at which their respective triggers were found (but we do not touch this yet because there is no dual channel yet)
+- Implement dual-channel support
+- Implement the ability to shift a signal horizontally
+- Emit a Qt signal when the signal values change in auto mode, so that the waveform can be redrawn quickly from the signal simulator
+Done - Move the signal generator to its own thread, separate from the main thread
+Done - Remove the useless code that computes the frequency, and the samplesParameter structure, from the analyser
+Done - Implement the auto mode behaviour properly, to avoid repeating calculations on every frame in auto mode, and do it only once when auto mode is clicked
+- Implement FM signal generation
+Done - Start the documentation
+Done - Return an empty window (only zeros) when the trigger has not been found yet in trigger mode.
+- Plot the trigger mode across the whole screen
+- Cursors
+- Automatically detect the appropriate unit (ms, us, s in QML and in use) (also do it for voltages)
+- Display the trigger value on screen, and also implement a cursor to adjust the trigger position
+- Return the raw values when the trigger is not found in auto and trigger modes
+- Remove the fake signal generator.
+- Expose the source controller to QML through the backend
+- Rework ProviderSourceController with an explicit state machine (a source change is ignored while a stop is in progress, connections are created in switchTo) and add tests
+- Serial protocol with framing (resynchronisation, channel number) and an adjustable sample rate, then several channels on the hardware
+- Decide where the processing runs (today the UI thread) and slim down Backend
+- Choose the processing stages (smoothing, decimation) and the displayed channel from the UI
+- Display two traces, with per-channel scales and a choice of the trigger source
+- FFT: a reader of the buffer with its own output type (a spectrum)
+- Continuous mode: adjustable scrolling speed (in seconds of signal per second) for fast sources
