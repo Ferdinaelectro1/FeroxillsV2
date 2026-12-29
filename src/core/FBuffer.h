@@ -16,13 +16,13 @@ public:
     //T read();
     [[nodiscard]] QVector<T> getRecentWindows(size_t win_size) const;
     void clear();
-    [[nodiscard]] uint64_t totalPushed() const; ///< returns total number of elements pushed since app start
     void setSampleRate(double hz);
     [[nodiscard]] double sampleRate() const;   // 0.0 until a source has spoken
     /// Sequence number of the oldest stored sample. Sequence numbers count every sample ever
     /// pushed (0, 1, 2...) and never go back, not even after clear().
     [[nodiscard]] uint64_t beginSeq() const;
-    /// Sequence number one past the newest stored sample (equal to totalPushed()).
+    /// Sequence number one past the newest stored sample, i.e. the total number of samples
+    /// ever pushed since the application started.
     [[nodiscard]] uint64_t endSeq() const;
     /// Copies samples [fromSeq, fromSeq + n) into `out` if ALL of them are still stored.
     /// Otherwise returns false and leaves `out` untouched. Never modifies the buffer.
@@ -105,11 +105,6 @@ QVector<T> FRingBuf<T,capacity>::getRecentWindows_locked(size_t win_size) const 
     for (size_t i = 0; i < remaining; ++i)
         out.push_back(m_data[i]);
     return  out;
-}
-
-template<typename T, size_t capacity>
-uint64_t FRingBuf<T,capacity>::totalPushed() const {
-    return m_number_of_data_all_pushed;
 }
 
 template<typename T, size_t capacity>

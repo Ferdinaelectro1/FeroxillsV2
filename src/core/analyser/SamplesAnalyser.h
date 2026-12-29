@@ -8,33 +8,15 @@
 #include <QVector>
 #include <optional>
 
-struct SamplesParameter {
-    double voltage_max;
-    double voltage_min;
-    unsigned long periodSamples;
-    unsigned long _first_rising_pos;
-    unsigned long _second_rising_pos;
-    bool isPeriodic;
-};
-
+/// Measurements and scale helpers on a window of samples. Stateless: every function is static.
 class SamplesAnalyser {
 public:
-    SamplesAnalyser();
-    [[nodiscard]] SamplesParameter getSamplesParameter(const QVector<double>& samplesWindows);
+    SamplesAnalyser() = delete;
     [[nodiscard]] static std::optional<unsigned long> getFirstRisingPos(const QVector<double>& buffer,double trigger = 0.0) ;
     [[nodiscard]] static std::optional<double> getPeriod(const QVector<double>& samples, double sampleRate);
     [[nodiscard]] static  std::pair<double,double> getMinMaxVoltage(const QVector<double>& samples);
     [[nodiscard]] static float getVerticalAdaptedScale(float calculatedScale);
     [[nodiscard]] static float getHorizontalAdaptedScale(float calculatedScale,float& currentScale);
-
-private:
-    //Methodes
-    [[nodiscard]] std::pair<double,double> getMinMaxVoltage() const;
-    [[nodiscard]] unsigned long getPeriodSamples() const;
-    //Attributs
-    SamplesParameter _samplesParameter;
-    QVector<double> _samplesWindows;
-    double _hysteresis;
 };
 
 

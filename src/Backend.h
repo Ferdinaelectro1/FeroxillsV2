@@ -9,7 +9,6 @@
 #include <QTimer>
 
 #include "ui/DisplayContext.h"
-#include "core/analyser/SamplesAnalyser.h"
 #include "core/FConstantes.h"
 #include  "io/ProviderSourceController.h"
 #include "core/processing/ProcessingChain.h"
@@ -39,19 +38,15 @@ public:
         void displaySamplesReady(const QVector<double>& window, qsizetype viewStart, qsizetype screenSamples);
         void MaxVoltageChanged();
         void runChanged();
-        void suggestVoltPerDiv(float );
         void displayedChannelChanged();
 
 private:
     ProviderSourceController *_source_controller;
-    QVector<double> _samples;
     QVector<double> _displaySamples;
     double _maxVoltage;
     QTimer *_timer;
     DisplayContext _display_context;
     bool _run = true;
-    SamplesAnalyser _analyser;
-    // Next startIndex we expect, per channel. Used to detect lost samples.
 
     void updateTimeDivLimits(double sampleRate);
     double _limitsSampleRate = 0.0;   // rate the time/div limits were last computed for

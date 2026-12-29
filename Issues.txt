@@ -1,6 +1,6 @@
-- Résoudre le problème de l'affichage qui saute en mode continue quand la vitesse d'arrivé des données augmente
+Fait - Résoudre le problème de l'affichage qui saute en mode continue quand la vitesse d'arrivé des données augmente
 - Résoudre le problème du mode auto pour un signal AM
-- Récupérer les valeurs dans une marge autours de la position ou le trigger a été trouvé pour afficher ça ,
+Fait - Récupérer les valeurs dans une marge autours de la position ou le trigger a été trouvé pour afficher ça ,
   pas juste afficher en partant de la position du trigger , mais faudrait pour voir récupérer les valeurs autour de la positio de ce trigger en mode trigger.
 - Implémenter dans l'interface qml , des endrois dans le footer ou placer les infos tels que la tension max , la fréquence , la div et autres
 -  Implémenter la possibilité d'estimer le déphasage entre 2 signaux , en fesant la différrences du temps que leurs différents trigger a été trouvé (mais on ne touche pas ça encore car
@@ -9,11 +9,11 @@ pas encore de double canal
 - Implémenter la possibilité de décaler de façon horizontale un signal
 - Émettre un signal qui indique quand les valeurs du signal change en mode auto , afin de redessiner rapidement le signal  depuis le simulateur de signaux
 Fait - Mettre le générateur de signaux dans un autre thread séparé du thread principale
-- Supprimer le code inutile qui calcule la fréquence et la structure samplesParameter du code de l'analyser
-- Implémenter correctement le comportement du mode auto , pour éviter de faire des calcules à répétition à chaque frame en mode auto , mais le faire une seul fois au clic du mode auto
+Fait - Supprimer le code inutile qui calcule la fréquence et la structure samplesParameter du code de l'analyser
+Fait - Implémenter correctement le comportement du mode auto , pour éviter de faire des calcules à répétition à chaque frame en mode auto , mais le faire une seul fois au clic du mode auto
 - Implémenter la génération d'un signal FM
 Fait - Démarrer la documentation
-- Retourner une fenetre vide (contenant rien que des 0) quand le trigger n'a pas encore été trouvé en mode trigger.
+Fait - Retourner une fenetre vide (contenant rien que des 0) quand le trigger n'a pas encore été trouvé en mode trigger.
 - PLoter tout le mode trigger dans tout l'écran
 - Les curseurs
 - Détecter automaiquement la grandeur adapté (ms , us , S dans qml et le use) (faire pour les tensions)
@@ -21,3 +21,10 @@ Fait - Démarrer la documentation
 - Retourner les valeurs brutes dans les cas ou le trigger n'est pas trouvé en mode auto et triggger
 - Enlever le generateur de signal fake.
 - Exposer les sources controller au qml via le backend
+- Refaire ProviderSourceController avec une machine à états explicite (changement de source ignoré pendant un arrêt, connexions créées dans switchTo) et des tests
+- Protocole série avec trame (resynchronisation, numéro de canal) et fréquence d'échantillonnage réglable, puis plusieurs canaux sur le matériel
+- Décider où s'exécute le traitement (aujourd'hui le thread de l'interface) et alléger Backend
+- Choisir les étages (lissage, décimation) et le canal affiché depuis l'interface
+- Afficher deux traces, avec échelles par canal et choix de la source du trigger
+- FFT : un lecteur du buffer avec son propre type de sortie (un spectre)
+- Mode continu : vitesse de défilement réglable (en secondes de signal par seconde) pour les sources rapides

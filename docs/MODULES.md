@@ -1,32 +1,54 @@
 # Modules and key files
 
-This file lists the main modules, their responsibilities, and the central files to check when changing related functionality.
+Where to look when changing something.
 
-Core
-- `src/core/FSettings.*` — application-scoped settings singleton exposed to QML.
-- `src/core/FBuffer.*` — circular buffer utilities used by the backend.
-- `src/core/analyser/SamplesAnalyser.*` — analysis utilities used by the backend for trigger detection and measurements.
-- `src/core/event/EventBus.*` — lightweight event bus used for cross-component events.
+## Data path — `src/core`
+- `SampleBlock.h` — the data contract (channel, sample rate, start index, samples); `SampleBlockPtr`.
+- `ContinuityTracker.h` — does this block continue the previous one? (gap, backwards, format change)
+- `FBuffer.*` — `FRingBuf`: ring buffer with sequence numbers, `getRecentWindows`, `tryRead`.
+- `ChannelBuffer.h` — the buffer of one channel; keeps its content contiguous.
+- `ChannelPipeline.h` — one channel: raw continuity → processing chain → channel buffer.
+- `ChannelHub.h` — the pipelines of all channels, created on demand, routing by channel.
+- `TimeBase.h` — samples per screen and time/div limits as functions of the sample rate.
+- `ScaleSuggestion.h`, `TriggerConfig.h` — small data types exchanged with the display modes.
+- `FConstantes.h` — scale tables and buffer/window sizes.
+- `analyser/SamplesAnalyser.*` — stateless helpers: min/max voltage, rising edges, period, adapted scales.
 
-IO (providers)
-- `src/io/ISampleProvider.h` — provider interface; public slots forward to private virtual `doXxx` methods.
-- `src/io/ProviderSettings.h` — abstract settings base; concrete settings implement `clone()`.
-- `src/io/ProviderSourceController.*` — orchestrates provider creation, switching, threading, and settings propagation.
-- `src/io/SoftwareProvider.*` — software signal generator provider (reference provider).
-- `src/io/SerialProvider.*` — serial/UART provider using `QSerialPort`.
-- `src/io/SerialPortUtils.h` — serial port helper utilities exposed as a QML singleton.
+## Display modes — `src/core/display`
+- `IDisplayMode.h` — interface (`processDisplaySamples`, `viewStart`).
+- `Auto.*`, `Continu.*` (roll), `Trigger.*` — the three modes.
 
-UI / Display
-- `src/Backend.*` — display timer and bridge between providers and the view-model; owns `DisplayContext`.
-- `src/ui/DisplayContext.*` and `src/ui/mode/*` — display mode implementations: Continu, Trigger, Auto.
-- `src/ui/FViewModel.*` — view-model used to present samples to QML.
+## Processing stages — `src/core/processing`
+- `IProcessingStage.h`, `ProcessingChain.h` — the interface and the chain.
+- `MovingAverageStage.h`, `DecimateStage.h` — C++ stages.
+- `RustStage.h` — adapter to stages implemented in Rust.
 
-QML
-- `qml/Main.qml` — application shell and registration points for panels.
-- `qml/FerroRightPannel.qml` — right-side panel that loads provider-specific config panels via `Loader`.
-- `qml/SoftwareRightPanel.qml`, `qml/SerialRightPanel.qml`, `qml/UsbRightPanel.qml` — provider-specific panels bound to `backend.sourceController.currentProviderSettings`.
-- `qml/components/` — shared UI widgets (sliders, popups, etc.).
+## Rust — `rust/feroxills_dsp`
+- `src/lib.rs` — stages and the C ABI; `include/feroxills_dsp.h` — the C interface (hand-written).
+- Built by CMake when `FEROXILLS_WITH_RUST` is on (default: on if `cargo` is found).
+  `Cargo.lock` is version 4: it needs cargo 1.78 or newer.
 
-Build / registration
-- `src/main.cpp` — QML type registration (enums and singletons) and `qInstallMessageHandler` installation.
-- `CMakeLists.txt` — required Qt modules: Quick, QuickControls2, SerialPort; project targets and QML module list.
+## Providers — `src/io`
+- `ISampleProvider.h`, `ProviderSettings.h`, `ProviderType.h`, `Factory.h` — interface, settings, type enum, factory.
+- `ProviderSourceController.*` — creates/switches providers, threading, settings propagation.
+- `SoftwareProvider.*` — real-time signal generator. `SerialProvider.*` — UART provider (`QSerialPort`).
+- `SerialPortUtils.h` — serial port helpers exposed to QML.
+
+## Application layer
+- `src/Backend.*` — owns the hub, the display timer and the glue between pipelines, display and settings.
+- `src/ui/DisplayContext.h` — builds the modes, holds the trigger configuration, QML-facing.
+- `src/ui/DisplayModeEnum.h` — the mode identifiers, registered to QML as `FDisplayMode`.
+- `src/ui/FViewModel.*` — turns a slice of the window into points for QML.
+- `src/core/FSettings.*` — settings singleton (persisted, exposed to QML; owns the time/div limits).
+- `src/core/debug/*` — message handler. `src/main.cpp` — QML registration and start-up.
+
+## QML — `qml`
+- `Main.qml`, `FerroGridPannel.qml`, `FerroHeaderPannel.qml`, `FerroFooterPannel.qml`, `FerroMenuBar.qml`.
+- `FerroRightPannel.qml` — right panel; loads the provider panels (`SoftwareRightPanel.qml`,
+  `SerialRightPanel.qml`) and opens the trigger popups.
+- `components/` — shared widgets.
+
+## Tests — `test`
+- `test/core/*` — data path, buffers, modes, stages, hub, analyser, Rust boundary.
+- `test/ui/FViewModelTest.cpp`, `test/FSettingsTest.cpp`.
+- `CMakeLists.txt` — `feroxills_add_test(...)` registers one executable per test class.

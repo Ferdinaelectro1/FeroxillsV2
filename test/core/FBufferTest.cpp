@@ -31,7 +31,7 @@ private slots:
             underTest.pushBlock(block.data(), block.size());         // whole block
         }
 
-        QCOMPARE(underTest.totalPushed(), reference.totalPushed());
+        QCOMPARE(underTest.endSeq(), reference.endSeq());
         QCOMPARE(underTest.size(), reference.size());
         QCOMPARE(underTest.getRecentWindows(8), reference.getRecentWindows(8));
     }

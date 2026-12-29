@@ -89,6 +89,13 @@ private slots:
         QVERIFY(out->samples == (std::vector<double>{-1, -2, -3}));
     }
 
+    void aNullStageIsRefused() {
+        ProcessingChain chain;
+        QVERIFY(!chain.append(nullptr));
+        QCOMPARE(chain.size(), size_t(0));
+        QVERIFY(chain.process(makeBlock({1, 2, 3})) != nullptr);   // the chain still works
+    }
+
     void resetReachesEveryStage() {
         int resetsA = 0, resetsB = 0;
         ProcessingChain chain;

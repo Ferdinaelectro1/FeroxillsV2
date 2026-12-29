@@ -8,18 +8,6 @@
 #include "io/SoftwareProvider.h"
 #include "core/TimeBase.h"
 
-static void printSamplesParameter(const SamplesParameter& param) {
-    constexpr double ech_freq = (1.0/44100.0);
-    qDebug() << "*******Parameters*******";
-    qDebug() << "**Voltage Max = "<< param.voltage_max;
-    qDebug() << "**Voltage Min = "<< param.voltage_min;
-    qDebug() << "**First rising pos = "<<param._first_rising_pos;
-    qDebug() << "**Second rising pos = "<<param._second_rising_pos;
-    qDebug() << "**Period Samples = " << param.periodSamples;
-    qDebug() << "**Period = "<<param.periodSamples * ech_freq;
-    qDebug() << "**Frequency = "<<1/(param.periodSamples * ech_freq);
-}
-
 Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_context(this, DisplayModeEnum::CONTINU),_hub(&Backend::setupStages) {
     qDebug() << "App launch";
     auto s = SoftwareProviderSettings();
@@ -43,8 +31,6 @@ Backend::Backend(QObject *parent) : QObject(parent),_maxVoltage(0),_display_cont
         _displaySamples.fill(0.0);   // blank screen until the new source sends enough samples
         _hub.resetAll();             // every channel: content, rate, continuity, stage memory
 });
-    QTimer::singleShot(5000, this, [this] { setDisplayedChannel(1); });
-    QTimer::singleShot(10000, this, [this] { setDisplayedChannel(0); });
 }
 
 double Backend::getMaxVoltage() const {
@@ -68,7 +54,9 @@ bool Backend::get_run() const {
 }
 
 void Backend::setRun(const bool run) {
+    if (run == _run) return;
     _run = run;
+    emit runChanged();
 }
 
 void Backend::dataAvailable(SampleBlockPtr block) {
@@ -98,34 +86,22 @@ void Backend::dataAvailable(SampleBlockPtr block) {
 }
 
 void Backend::onTimeOut() {
-    static bool analyse = false;
-    static unsigned long count = 0;
-    if (_run) {
-        count++;
-        if (!analyse && count > 200) {
-            const QVector<double> analyseVec = displayedRing().getRecentWindows(512);
-            const SamplesParameter param = _analyser.getSamplesParameter(analyseVec);
-            if (param.isPeriodic)
-              printSamplesParameter(param);
-            else
-                qWarning() << "This signal is not a periodic signal";
-            analyse = true;
-        }
-        // Send the data to the display-processing system to decide how to render it
-        // using the circular buffer
-        applyScaleSuggestion(_display_context.processDisplaySamples(
-            &displayedRing(), _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
+    if (!_run) return;
 
-        // Read the time/div AFTER the suggestion was applied: Auto may have changed it.
-        // While the sample rate is unknown, this yields 0 and the view skips the frame.
-        const size_t screenSamples = Feroxills::TimeBase::samplesPerScreen(
-            FSettings::instance()->getTimeDiv(), displayedRing().sampleRate());
-        const size_t viewStart = _display_context.viewStart(screenSamples, Feroxills::Constants::MAX_WINDOWS_SIZE);
+    // Send the data to the display-processing system to decide how to render it
+    // using the circular buffer
+    applyScaleSuggestion(_display_context.processDisplaySamples(
+        &displayedRing(), _displaySamples.data(), Feroxills::Constants::MAX_WINDOWS_SIZE));
 
-        emit displaySamplesReady(_displaySamples,
-                                 static_cast<qsizetype>(viewStart),
-                                 static_cast<qsizetype>(screenSamples));
-    }
+    // Read the time/div AFTER the suggestion was applied: Auto may have changed it.
+    // While the sample rate is unknown, this yields 0 and the view skips the frame.
+    const size_t screenSamples = Feroxills::TimeBase::samplesPerScreen(
+        FSettings::instance()->getTimeDiv(), displayedRing().sampleRate());
+    const size_t viewStart = _display_context.viewStart(screenSamples, Feroxills::Constants::MAX_WINDOWS_SIZE);
+
+    emit displaySamplesReady(_displaySamples,
+                             static_cast<qsizetype>(viewStart),
+                             static_cast<qsizetype>(screenSamples));
 }
 
 void Backend::updateTimeDivLimits(const double sampleRate) {

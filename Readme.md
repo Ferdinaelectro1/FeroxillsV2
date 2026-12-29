@@ -8,7 +8,8 @@ Features
 - Software signal generator provider (reference implementation: `SoftwareProvider`).
 - UART/Serial provider using `QSerialPort` (reference implementation: `SerialProvider`).
 - Multiple display modes: Continuous (Roll), Trigger, and Auto (`Continu`, `Trigger`, `Auto`).
-- Trigger detection and display plumbing via `SamplesAnalyser` and backend signals.
+- A data pipeline per channel (continuity check, processing stages, contiguous buffer) built on a `SampleBlock` data contract; stages can be written in C++ or Rust.
+- Trigger centered on screen with real pre-trigger samples, single shot, and auto-scaling.
 - Real-time user-adjustable signal settings exposed from QML via `backend.sourceController.currentProviderSettings`.
 - QML-based UI with dynamic provider-specific settings panels (loaded by a `Loader` in `FerroRightPannel.qml`).
 - Custom logging via `qInstallMessageHandler` (installed in `main.cpp`).
@@ -16,8 +17,9 @@ Features
 Build & run (Linux/macOS/Windows, Qt 6.5 required)
 
 Prerequisites
-- CMake >= 3.16
+- CMake >= 3.16, a C++17 compiler
 - Qt 6.5 with modules: `Quick`, `QuickControls2`, `SerialPort`
+- Optional: Rust (cargo 1.78 or newer) for the Rust DSP library; it is built automatically when `cargo` is found, or force it with `-DFEROXILLS_WITH_RUST=ON/OFF`
 
 Build steps
 ```bash
@@ -27,8 +29,15 @@ cmake --build build -j$(nproc)
 ./build/appFeroxills
 ```
 
+Tests
+```bash
+ctest --test-dir build --output-on-failure
+```
+
 Where to look next
 - Architecture and design details: `docs/ARCHITECTURE.md`
+- Where things are: `docs/MODULES.md`
+- How to add a processing stage (C++ or Rust): `docs/ADDING_A_STAGE.md`
 - How to add a new provider (checklist): `docs/ADDING_A_PROVIDER.md`
 
 Project status

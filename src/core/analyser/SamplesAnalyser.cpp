@@ -5,34 +5,6 @@
 #include "SamplesAnalyser.h"
 #include "../FConstantes.h"
 
-SamplesAnalyser::SamplesAnalyser() : _samplesParameter {0,0,0,0,0},_hysteresis(0.0){}
-
-[[nodiscard]] SamplesParameter SamplesAnalyser::getSamplesParameter(const QVector<double>& samplesWindows) {
-    _samplesWindows = samplesWindows;
-    const auto [voltage_min, voltage_max] = getMinMaxVoltage();
-    _samplesParameter.voltage_min = voltage_min;
-    _samplesParameter.voltage_max = voltage_max;
-    constexpr  unsigned long firstRisingPos = 0;
-    constexpr  unsigned long secondRisingPos = 30;
-    _samplesParameter._first_rising_pos = firstRisingPos;
-    _samplesParameter._second_rising_pos = secondRisingPos;
-    _samplesParameter.periodSamples = getPeriodSamples(); // determine the rising edges before detecting the period
-    _samplesParameter.isPeriodic = true;
-    return _samplesParameter;
-}
-
-std::pair<double, double> SamplesAnalyser::getMinMaxVoltage() const {
-    return getMinMaxVoltage(_samplesWindows);
-}
-
-unsigned long SamplesAnalyser::getPeriodSamples() const {
-    if (_samplesParameter._first_rising_pos == _samplesParameter._second_rising_pos) {
-        return 0.0;
-    }
-    const unsigned long period = _samplesParameter._second_rising_pos - _samplesParameter._first_rising_pos;
-    return period;
-}
-
 static std::pair<unsigned long, unsigned long> getTwoRisingPos(const QVector<double>& samples) {
     if (samples.empty()) return {0,0};
     unsigned long firstRisingPos = 0;

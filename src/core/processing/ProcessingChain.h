@@ -12,8 +12,11 @@
 /// Runs stages one after the other. Single-threaded: call it from one thread only.
 class ProcessingChain {
 public:
-    void append(std::unique_ptr<IProcessingStage> stage) {
+    /// Returns false (and stores nothing) for a null stage, instead of crashing later in process().
+    bool append(std::unique_ptr<IProcessingStage> stage) {
+        if (!stage) return false;
         _stages.push_back(std::move(stage));
+        return true;
     }
 
     /// Returns the block that comes out of the last stage,
